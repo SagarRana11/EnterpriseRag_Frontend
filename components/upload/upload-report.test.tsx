@@ -49,7 +49,7 @@ describe("AC-WEBUPLOAD-02 errors", () => {
     render(<UploadReport />);
     pick(file("virus.exe"));
     expect(await screen.findByText("Unsupported file type (.exe)")).toBeTruthy();
-    expect(session.authFetch).not.toHaveBeenCalled();
+    expect(session.authFetch.mock.calls.filter(([, i]) => i?.method === "POST")).toHaveLength(0);
   });
 
   it("shows backend upload error", async () => {
@@ -234,5 +234,38 @@ describe("FR-WEBUPLOAD-07 parsed output", () => {
     pick(file("a.pdf"));
     expect(await screen.findByText("Malware detected")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "View parsed output" })).toBeNull();
+  });
+});
+
+describe("AC-WEBUPLOAD-06 earlier uploads", () => {
+  const stored = (id: string, name: string, created: string, result: string) => ({
+    id,
+    created_at: created,
+    latest_version: { id: `${id}-v`, filename: name, size_bytes: 2048, checks: all(result) },
+  });
+
+  it("lists earlier uploads newest first and polls the ones still pending", async () => {
+    const OLD = "11111111-1111-4111-8111-111111111111";
+    session.authFetch.mockImplementation((url) => {
+      if (url === "/api/documents")
+        return Promise.resolve(
+          Response.json([
+            stored(OLD, "old.pdf", "2026-12-10T10:00:00Z", "passed"),
+            stored(DOC, "new.docx", "2026-12-12T10:00:00Z", "pending"),
+          ]),
+        );
+      return Promise.resolve(detail(all("passed")));
+    });
+    render(<UploadReport pollMs={5} />);
+    await screen.findByLabelText("old.pdf");
+    const cards = screen.getAllByRole("region");
+    const names = cards.map((c) => c.getAttribute("aria-label"));
+    expect(names.indexOf("new.docx")).toBeLessThan(names.indexOf("old.pdf"));
+    expect(screen.getByLabelText("old.pdf").textContent).toContain("Done");
+    await waitFor(() =>
+      expect(session.authFetch.mock.calls.some(([u]) => u === `/api/documents/${DOC}`)).toBe(true),
+    );
+    await waitFor(() => expect(screen.getByLabelText("new.docx").textContent).toContain("Done"));
+    expect(session.authFetch.mock.calls.some(([u]) => u === `/api/documents/${OLD}`)).toBe(false);
   });
 });

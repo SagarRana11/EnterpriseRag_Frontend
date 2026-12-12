@@ -44,6 +44,13 @@ Actions on findings (quarantine decision, delete, retry, download), new versions
 - AC-WEBUPLOAD-04: Non-Admin sees no controls.
 - AC-WEBUPLOAD-05: A parsed upload shows its redacted elements and raw JSON; no button when parsing did not pass.
 
+## Amendments
+
+### 2026-12-12: earlier uploads (D-0068)
+
+- FR-WEBUPLOAD-08: when `/upload` opens, it loads `GET /api/documents` and shows a card per document (latest version: filename, size, checks, "View parsed output"), newest first, below any upload already started; cards whose checks are still pending keep polling (FR-WEBUPLOAD-05). Supersedes the "page session only" part of FR-WEBUPLOAD-06 for uploaded documents.
+- AC-WEBUPLOAD-06: earlier uploads appear newest first after a reload; only pending ones are polled.
+
 ## Status
 
 Approved (D-0065)

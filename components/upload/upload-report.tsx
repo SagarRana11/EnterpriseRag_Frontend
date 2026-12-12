@@ -24,6 +24,17 @@ type Card = {
   parsedState?: "loading" | "error";
 };
 
+type StoredDocument = {
+  id: string;
+  created_at: string;
+  latest_version: {
+    id: string;
+    filename: string;
+    size_bytes: number;
+    checks: CheckResult[];
+  } | null;
+};
+
 const POLL_MS = 3000; // FR-WEBUPLOAD-05
 const TIMEOUT_MS = 10 * 60 * 1000;
 
@@ -169,6 +180,41 @@ export function UploadReport({
       update(card.key, { parsedState: "error" });
     }
   };
+
+  // FR-WEBUPLOAD-08 (D-0068): earlier uploads come back when the page opens again.
+  useEffect(() => {
+    if (user?.role !== "admin") return;
+    void (async () => {
+      try {
+        const resp = await authFetch("/api/documents");
+        if (!resp.ok || !alive.current) return;
+        const docs = (await resp.json()) as StoredDocument[];
+        const loaded: Card[] = docs
+          .filter((d) => d.latest_version)
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))
+          .map((d) => {
+            const v = d.latest_version!;
+            const pending = v.checks.some((c) => c.result === "pending");
+            return {
+              key: nextKey.current++,
+              name: v.filename,
+              size: v.size_bytes,
+              state: pending ? "processing" : "done",
+              checks: v.checks,
+              documentId: d.id,
+              versionId: v.id,
+            };
+          });
+        // Uploads started before the list arrived stay on top.
+        setCards((now) => [...now, ...loaded]);
+        loaded
+          .filter((c) => c.state === "processing")
+          .forEach((c) => void track(c.key, c.documentId!));
+      } catch {
+        // List is a convenience: new uploads still work without it.
+      }
+    })();
+  }, [authFetch, track, user?.role]);
 
   const onFiles = (files: FileList | File[] | null) => {
     for (const file of Array.from(files ?? [])) {
