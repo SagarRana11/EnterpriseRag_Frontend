@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { safeReturnTo } from "@/lib/auth/return-to";
 
 import styles from "./auth.module.css";
+import { Brand } from "./brand";
 import { useSession } from "./session-provider";
 
 export function LoginForm() {
@@ -32,7 +33,8 @@ export function LoginForm() {
   return (
     <main className={styles.shell}>
       <section className={styles.card} aria-labelledby="login-title">
-        <h1 id="login-title">Sign in to EnterpriseRag</h1>
+        <Brand />
+        <h1 id="login-title">Sign in</h1>
         <form className={styles.form} onSubmit={onSubmit} noValidate>
           {error && (
             <p className={styles.error} role="alert">
@@ -50,6 +52,9 @@ export function LoginForm() {
           <button className={styles.button} type="submit" disabled={busy || status === "loading"}>
             {busy ? "Signing in…" : "Sign in"}
           </button>
+          <p className={styles.footnote}>
+            Accounts are created by an Admin. Forgot your password? Ask an Admin to reset it.
+          </p>
         </form>
       </section>
     </main>

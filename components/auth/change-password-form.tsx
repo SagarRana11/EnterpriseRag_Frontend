@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 
 import styles from "./auth.module.css";
+import { Brand } from "./brand";
 import { useSession } from "./session-provider";
 
 // FR-WEBAUTH-07: shown instead of every page while must_change_password is set.
@@ -30,6 +31,7 @@ export function ChangePasswordForm() {
   return (
     <main className={styles.shell}>
       <section className={styles.card} aria-labelledby="change-title">
+        <Brand />
         <h1 id="change-title">Change your password</h1>
         <p className={styles.hint}>Your password is temporary. Set a new one to continue.</p>
         <form className={styles.form} onSubmit={onSubmit} noValidate>

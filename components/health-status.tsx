@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import styles from "./health-status.module.css";
+
 type DependencyStatus = "ok" | "down";
 
 interface HealthResponse {
@@ -36,16 +38,40 @@ export function HealthStatus() {
     };
   }, []);
 
-  if (state.kind === "loading") return <p role="status">Checking backend…</p>;
-  if (state.kind === "unreachable") return <p role="status">Backend: unreachable</p>;
+  if (state.kind === "loading") {
+    return (
+      <section className={styles.panel}>
+        <p role="status" className={styles.summary}>
+          Checking backend…
+        </p>
+      </section>
+    );
+  }
+  if (state.kind === "unreachable") {
+    return (
+      <section className={styles.panel}>
+        <p role="status" className={styles.summary}>
+          <span className={styles.dotDown} aria-hidden="true" />
+          Backend: unreachable
+        </p>
+      </section>
+    );
+  }
 
   const { health } = state;
+  const ok = health.status === "ok";
   return (
-    <section>
-      <p role="status">Backend: {health.status === "ok" ? "healthy" : "unhealthy"}</p>
-      <ul>
+    <section className={styles.panel} aria-labelledby="health-title">
+      <h2 id="health-title" className={styles.chip}>
+        System health
+      </h2>
+      <p role="status" className={styles.summary}>
+        <span className={ok ? styles.dotOk : styles.dotDown} aria-hidden="true" />
+        Backend: {ok ? "healthy" : "unhealthy"}
+      </p>
+      <ul className={styles.list}>
         {Object.entries(health.dependencies).map(([name, status]) => (
-          <li key={name}>
+          <li key={name} className={status === "ok" ? styles.ok : styles.down}>
             {name}: {status}
           </li>
         ))}

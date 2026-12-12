@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import "./globals.css";
+
 import { SessionProvider } from "@/components/auth/session-provider";
 
 export const metadata: Metadata = { title: "EnterpriseRag" };

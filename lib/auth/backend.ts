@@ -1,11 +1,15 @@
 // Same-origin proxy to the backend (FR-FND-08); API_URL is read per request (task 009).
-export async function backendFetch(path: string, init: RequestInit = {}): Promise<Response> {
+export async function backendFetch(
+  path: string,
+  init: RequestInit = {},
+  timeoutMs = 5000,
+): Promise<Response> {
   const apiUrl = process.env.API_URL ?? "http://localhost:8000";
   try {
     return await fetch(`${apiUrl}${path}`, {
       ...init,
       cache: "no-store",
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
     return Response.json({ error: "backend unreachable" }, { status: 502 });

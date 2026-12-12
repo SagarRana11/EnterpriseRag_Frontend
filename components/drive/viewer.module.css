@@ -1,0 +1,146 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: rgba(5, 6, 10, 0.72);
+  backdrop-filter: blur(6px);
+  animation: fade 0.15s ease-out;
+}
+
+.dialog {
+  width: min(70rem, 100%);
+  height: min(54rem, 100%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-panel);
+  background: var(--surface-2);
+  box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5);
+  animation: rise 0.18s ease-out;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.barActions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ghost,
+.close {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.ghost:hover,
+.close:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.frame,
+.paper {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.paper {
+  background: #fff;
+}
+
+.image {
+  display: block;
+  max-width: 100%;
+  margin: 1.5rem auto;
+}
+
+.text {
+  margin: 0;
+  padding: 1.25rem 1.5rem;
+  font:
+    0.875rem/1.6 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tableWrap {
+  padding: 1rem;
+}
+
+.table {
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.table th,
+.table td {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--glass-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-3);
+}
+
+.center {
+  display: grid;
+  place-items: center;
+  gap: 0.75rem;
+  height: 100%;
+  margin: 0;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+}
