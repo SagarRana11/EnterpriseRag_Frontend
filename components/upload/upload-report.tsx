@@ -8,7 +8,8 @@ import { useSession } from "@/components/auth/session-provider";
 import { precheck } from "@/lib/upload/precheck";
 
 import { type CheckResult, CheckList } from "./check-list";
-import { type ParsedDocument, ParsedView } from "./parsed-view";
+import type { ParsedDocument } from "./parsed-view";
+import { PipelineWorkspace } from "./pipeline-workspace";
 import styles from "./upload.module.css";
 
 type Card = {
@@ -296,7 +297,16 @@ export function UploadReport({
               Parsed output unavailable.
             </p>
           )}
-          {c.parsed && <ParsedView parsed={c.parsed} />}
+          {c.parsed && c.documentId && c.versionId && (
+            <PipelineWorkspace
+              name={c.name}
+              size={formatSize(c.size)}
+              documentId={c.documentId}
+              versionId={c.versionId}
+              checks={c.checks ?? []}
+              parsed={c.parsed}
+            />
+          )}
         </section>
       ))}
     </div>

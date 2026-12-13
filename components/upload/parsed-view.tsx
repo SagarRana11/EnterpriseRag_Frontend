@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 
+import { MermaidText } from "./mermaid-text";
+import { TableView } from "./table-view";
 import styles from "./upload.module.css";
 
 export type ParsedElement = {
-  kind: "heading" | "text" | "table";
+  kind: "heading" | "text" | "table" | "figure";
   text: string;
   page: number | null;
   section: string[];
@@ -19,7 +21,13 @@ export type ParsedDocument = {
 const PAGE = 200; // keeps very long documents responsive
 
 // FR-WEBUPLOAD-07: read-only view of the redacted parsed.json, as the backend returns it.
-export function ParsedView({ parsed }: { parsed: ParsedDocument }) {
+export function ParsedView({
+  parsed,
+  onPage,
+}: {
+  parsed: ParsedDocument;
+  onPage?: (page: number) => void;
+}) {
   const [raw, setRaw] = useState(false);
   const [shown, setShown] = useState(PAGE);
   const hidden = parsed.elements.length - shown;
@@ -38,13 +46,17 @@ export function ParsedView({ parsed }: { parsed: ParsedDocument }) {
       ) : (
         <ol className={styles.elements}>
           {parsed.elements.slice(0, shown).map((e, i) => (
-            <li key={i} className={styles.element}>
+            <li
+              key={i}
+              className={`${styles.element} ${onPage && e.page !== null ? styles.clickable : ""}`}
+              onClick={onPage && e.page !== null ? () => onPage(e.page!) : undefined}
+            >
               <div className={styles.meta}>
                 <span className={styles.kind}>{e.kind}</span>
                 {e.page !== null && <span>p. {e.page}</span>}
                 {e.section.length > 0 && <span>{e.section.join(" › ")}</span>}
               </div>
-              <div className={e.kind === "table" ? styles.table : undefined}>{e.text}</div>
+              {e.kind === "table" ? <TableView text={e.text} /> : <MermaidText text={e.text} />}
             </li>
           ))}
         </ol>

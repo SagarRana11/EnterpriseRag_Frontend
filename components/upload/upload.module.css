@@ -109,7 +109,7 @@
 
 .parsed {
   margin-top: 0.75rem;
-  max-height: 32rem;
+  max-height: none;
   overflow: auto;
 }
 
@@ -150,4 +150,61 @@
   background: rgba(0, 0, 0, 0.3);
   font-size: 0.75rem;
   white-space: pre-wrap;
+}
+
+.mermaid {
+  margin: 0.75rem 0;
+  overflow-x: auto;
+}
+
+.mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.tableWrap {
+  margin-top: 0.25rem;
+  overflow-x: auto;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-md);
+  white-space: normal;
+}
+
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.grid th,
+.grid td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.grid th {
+  background: rgba(255, 255, 255, 0.05);
+  font-weight: 600;
+}
+
+.grid tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.grid tbody tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.clickable {
+  cursor: pointer;
+  border-radius: 8px;
+  margin: -0.25rem -0.5rem;
+  padding: 0.25rem 0.5rem;
+  transition: background 120ms;
+}
+
+.clickable:hover {
+  background: var(--hover);
 }
