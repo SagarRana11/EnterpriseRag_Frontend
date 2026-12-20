@@ -4,13 +4,17 @@ import { type FormEvent, useState } from "react";
 
 import auth from "@/components/auth/auth.module.css";
 import home from "@/components/auth/home.module.css";
+import { useAccess } from "@/components/access/access-provider";
 import { useSession } from "@/components/auth/session-provider";
+import { DepartmentScopeSelect } from "@/components/access/department-scope";
+import { isSuperAdmin } from "@/lib/access/ability";
+import { type DepartmentScope, scopeField } from "@/lib/access/tags";
 
 import { ResultCard } from "./result-card";
 import styles from "./search.module.css";
 import type { SearchResult } from "./types";
 
-const MAX_QUERY = 2000; // RAG_PROJ RETRIEVAL_MAX_QUERY_CHARS default
+const MAX_QUERY = 2000; // backend RETRIEVAL_MAX_QUERY_CHARS default
 const RECENT = 10; // FR-WEBSEARCH-07
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -22,6 +26,7 @@ const STAGE: Record<string, string> = {
   dense: "dense (semantic) search",
   rerank: "reranking",
   mmr: "diversity (MMR)",
+  department: "one or more departments", // FR-WEBACC-09: a scoped collection could not be searched
 };
 
 function parseIds(raw: string): { ids: string[]; bad: string[] } {
@@ -45,15 +50,22 @@ async function errorText(resp: Response): Promise<string> {
 }
 
 export function SearchPage() {
-  const { user, authFetch } = useSession();
+  const { authFetch } = useSession();
+  const access = useAccess();
   const [form, setForm] = useState<Query>({ query: "", source: "", ids: "" });
+  // D-0133: Super Admin starts on All so documents left in Unassigned stay findable (D-0130).
+  const [scope, setScope] = useState<DepartmentScope>("all");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<SearchResult | null>(null);
   const [elapsed, setElapsed] = useState<number | null>(null);
   const [recent, setRecent] = useState<Query[]>([]);
 
-  if (user?.role !== "admin") {
+  if (access.status === "loading") return <p role="status">Loading…</p>;
+  if (access.status === "error")
+    return <p role="alert">Could not load your permissions. Reload the page to try again.</p>;
+  // Backend /retrieval/search is Super Admin only (require_admin).
+  if (!isSuperAdmin(access.me)) {
     return (
       <section className={home.panel}>
         <p className={styles.muted}>Admins only.</p>
@@ -70,7 +82,7 @@ export function SearchPage() {
 
     setError(null);
     setBusy(true);
-    const body: Record<string, unknown> = { query };
+    const body: Record<string, unknown> = { query, ...scopeField(scope) };
     if (q.source) body.source = q.source;
     if (ids.length) body.document_ids = ids;
     const start = performance.now();
@@ -125,6 +137,7 @@ export function SearchPage() {
             {form.query.length}/{MAX_QUERY}
           </small>
         </label>
+        <DepartmentScopeSelect authFetch={authFetch} value={scope} onChange={setScope} allowAll />
         <div className={styles.filters}>
           <label className={styles.field}>
             <span>Source</span>

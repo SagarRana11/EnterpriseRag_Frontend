@@ -2,12 +2,20 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SearchPage } from "./search-page";
+import { accessValue, memberMe, superAdminMe } from "@/lib/access/test-access";
 
 const session = {
   user: { role: "admin" } as { role: string },
   authFetch: vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(),
 };
 vi.mock("@/components/auth/session-provider", () => ({ useSession: () => session }));
+
+// FR-WEBACC-03: page gates read the access context (Super Admin unless a test says otherwise).
+const access = { value: accessValue(superAdminMe()) };
+vi.mock("@/components/access/access-provider", () => ({ useAccess: () => access.value }));
+
+// The selector has its own tests; here it stays on its default (All).
+vi.mock("@/components/access/department-scope", () => ({ DepartmentScopeSelect: () => null }));
 
 const DOC = "3f2b8c1e-1d2a-4c5b-9e7f-0a1b2c3d4e5f";
 const hit = (text: string, rerank: number | null, mmr: number | null) => ({
@@ -34,13 +42,14 @@ function search(text: string) {
 const body = (i = 0) => JSON.parse(String(session.authFetch.mock.calls[i][1]?.body)) as unknown;
 
 beforeEach(() => {
+  access.value = accessValue(superAdminMe());
   session.user = { role: "admin" };
   session.authFetch.mockReset();
 });
 
 describe("AC-WEBSEARCH-04 roles", () => {
   it("non-admin sees no controls", () => {
-    session.user = { role: "user" };
+    access.value = accessValue(memberMe({}));
     render(<SearchPage />);
     expect(screen.getByText("Admins only.")).toBeTruthy();
     expect(screen.queryByLabelText("Query")).toBeNull();
@@ -85,7 +94,13 @@ describe("AC-WEBSEARCH-03 results", () => {
     search("  annual leave  ");
     await screen.findByLabelText("Result 1");
     expect(session.authFetch.mock.calls[0][0]).toBe("/api/retrieval/search");
-    expect(body()).toEqual({ query: "annual leave", source: "upload", document_ids: [DOC] });
+    // AC-WEBACC-04: a Super Admin search defaults to departments "all".
+    expect(body()).toEqual({
+      query: "annual leave",
+      source: "upload",
+      document_ids: [DOC],
+      departments: "all",
+    });
     const first = screen.getByLabelText("Result 1");
     expect(first.textContent).toContain("Annual leave is 24 days.");
     expect(first.textContent).toContain("Handbook");
@@ -133,6 +148,6 @@ describe("AC-WEBSEARCH-05 empty, errors, recent", () => {
     const recent = await screen.findByRole("button", { name: "first query" });
     fireEvent.click(recent);
     await waitFor(() => expect(session.authFetch).toHaveBeenCalledTimes(3));
-    expect(body(2)).toEqual({ query: "first query" });
+    expect(body(2)).toEqual({ query: "first query", departments: "all" });
   });
 });
