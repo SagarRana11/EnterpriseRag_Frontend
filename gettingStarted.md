@@ -1,12 +1,12 @@
 # Getting Started — EnterpriseRag Frontend
 
 Next.js 16 (App Router, TypeScript, React 19) UI for EnterpriseRag. Specs, decisions and progress
-live in the backend repo `RAG_PROJ` (`.project/`); this repo holds frontend code only (D-0028).
+live in the backend repo `backend` (`.project/`); this repo holds frontend code only (D-0028).
 
 ## Prerequisites
 
 - **Node 22** (`.nvmrc` pins it; `nvm use` picks it up) and npm
-- **Backend** (`RAG_PROJ`) running and reachable at `API_URL` (default `http://localhost:8000`)
+- **Backend** (`backend`) running and reachable at `API_URL` (default `http://localhost:8000`)
 - Docker (optional, for the container image)
 
 ## 1. Install

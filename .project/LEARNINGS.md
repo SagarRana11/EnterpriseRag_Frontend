@@ -1,6 +1,6 @@
 # Learnings (frontend)
 
-Format as [RAG_PROJ LEARNINGS](../../RAG_PROJ/.project/LEARNINGS.md); IDs share its sequence. Never delete entries.
+Format as [RAG_PROJ LEARNINGS](../../backend/.project/LEARNINGS.md); IDs share its sequence. Never delete entries.
 
 ### L-0020 Streamed route handlers have no body cap; a proxy.ts would add 10 MB
 

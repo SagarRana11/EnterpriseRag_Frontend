@@ -1,7 +1,7 @@
 # EnterpriseRag frontend
 
 Next.js (App Router, TypeScript) UI for EnterpriseRag. Specs, decisions and progress live in the
-backend repo `RAG_PROJ` (`.project/`); this repo holds frontend code and its checks (D-0028).
+backend repo `backend` (`.project/`); this repo holds frontend code and its checks (D-0028).
 
 ## Run
 

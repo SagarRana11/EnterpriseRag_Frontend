@@ -4,7 +4,7 @@ Task IDs: `Milestone/task-name/NNN` (D-0023).
 
 Markers: `[ ]` todo, `[~]` in progress, `[x]` done, `[!]` blocked (give reason).
 
-Plan: [upload check report plan](../../../../RAG_PROJ/docs/superpowers/plans/2026-12-09-upload-check-report.md). Batch B1: all three tasks, one Evaluator pass.
+Plan: [upload check report plan](../../../../backend/docs/superpowers/plans/2026-12-09-upload-check-report.md). Batch B1: all three tasks, one Evaluator pass.
 
 - [x] WebUpload/proxy-routes/001 Multipart upload proxy and document detail proxy
   - Covers: FR-WEBUPLOAD-01, AC-WEBUPLOAD-01

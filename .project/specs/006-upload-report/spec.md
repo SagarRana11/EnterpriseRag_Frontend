@@ -7,7 +7,7 @@ Related ADRs: -
 
 ## Objective
 
-Admins upload supported files from the browser and see exactly which ingestion check found an issue (malware, parsing, prompt injection, PII), read-only. Design: [upload check report design](../../../../RAG_PROJ/docs/superpowers/specs/2026-12-09-upload-check-report-design.md). Backend contract: RAG_PROJ spec 003 FR-ING-17.
+Admins upload supported files from the browser and see exactly which ingestion check found an issue (malware, parsing, prompt injection, PII), read-only. Design: [upload check report design](../../../../backend/docs/superpowers/specs/2026-12-09-upload-check-report-design.md). Backend contract: RAG_PROJ spec 003 FR-ING-17.
 
 ## Problem
 

@@ -1,4 +1,4 @@
-// RAG_PROJ spec 005 `SearchResult` (FR-RET-07/08).
+// backend spec 005 `SearchResult` (FR-RET-07/08).
 export type Citation = {
   document_id: string;
   title: string;
