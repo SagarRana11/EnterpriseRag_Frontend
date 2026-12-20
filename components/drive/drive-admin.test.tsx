@@ -41,7 +41,14 @@ const connected = {
     Response.json([
       { id: "d1", title: "Plan", source: "gdrive", latest_version: { status: "ready" } },
     ]),
+  "GET /api/departments": () =>
+    Response.json([
+      { id: "fin", slug: "finance", name: "Finance", kind: "normal", status: "active" },
+    ]),
 };
+
+// FR-WEBACC-02: a department must be chosen before folders can be added.
+const chooseFinance = async () => fireEvent.click(await screen.findByLabelText("Finance"));
 
 describe("AC-WEBDRIVE-02 connect", () => {
   it("navigates to the Google URL from auth-url", async () => {
@@ -75,6 +82,8 @@ describe("AC-WEBDRIVE-03 connected", () => {
     expect(await screen.findByText("Reports")).toBeTruthy();
     expect(await screen.findByText("Plan")).toBeTruthy();
 
+    await chooseFinance();
+
     fireEvent.change(screen.getByLabelText("Folder ID or URL"), {
       target: { value: "https://drive.google.com/drive/folders/NEW_1?usp=sharing" },
     });
@@ -83,7 +92,11 @@ describe("AC-WEBDRIVE-03 connected", () => {
     const post = session.authFetch.mock.calls.find(
       ([u, i]) => i?.method === "POST" && u.endsWith("/folders"),
     );
-    expect(post?.[1]?.body).toBe('{"folder_id":"NEW_1"}');
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({
+      folder_id: "NEW_1",
+      department_ids: ["fin"],
+      classification: "internal",
+    });
 
     fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
     await waitFor(() => expect(calls()).toContain("DELETE /api/connectors/gdrive/folders/r1"));
@@ -95,6 +108,7 @@ describe("AC-WEBDRIVE-03 connected", () => {
   it("rejects an invalid folder input without calling the backend", async () => {
     backend(connected);
     render(<DriveAdmin />);
+    await chooseFinance();
     fireEvent.change(await screen.findByLabelText("Folder ID or URL"), {
       target: { value: "not a folder" },
     });
@@ -147,6 +161,7 @@ describe("FR-WEBDRIVE-03/05 error paths", () => {
       "POST /api/connectors/gdrive/folders": () => new Response(null, { status: 404 }),
     });
     render(<DriveAdmin />);
+    await chooseFinance();
     fireEvent.change(await screen.findByLabelText("Folder ID or URL"), {
       target: { value: "Missing1" },
     });

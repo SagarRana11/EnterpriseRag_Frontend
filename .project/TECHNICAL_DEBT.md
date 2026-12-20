@@ -1,8 +1,16 @@
 # Technical Debt Register (frontend)
 
-Frontend debt. Format and rules as [RAG_PROJ register](../../RAG_PROJ/.project/TECHNICAL_DEBT.md); IDs share its sequence. Never delete entries.
+Frontend debt. Format and rules as [RAG_PROJ register](../../backend/.project/TECHNICAL_DEBT.md); IDs share its sequence. Never delete entries.
 
 ## Open
+
+### TD-0055 Access tags picker: Org-wide warning does not block submit; disabled label styling
+
+- Type: code Severity: low Introduced: 2026-12-20, spec 009 B1 (D-0137)
+- Description: `tagsReady` ignores `tagsProblem`, so Org-wide + non-public still submits and the backend `can_tag` returns 403 (shown as the upload/Drive error). The "Choose files" label sets `aria-disabled` but keeps the enabled look.
+- Impact: one avoidable failed request; cosmetic.
+- Proposed fix: include the Org-wide rule in readiness; disabled style on the label.
+- Owner/target: spec 009 B2. Status: Open
 
 ### TD-0029 Cross-tab refresh race can sign the user out
 

@@ -18,14 +18,16 @@ const folder = (id: string, name: string) => ({
   size: null,
 });
 
-function setup(routes: Record<string, () => Response>) {
+const TAGS = { departmentIds: ["d1"], classification: "internal" as const };
+
+function setup(routes: Record<string, () => Response>, tags = TAGS) {
   const authFetch = vi.fn((url: string, init?: RequestInit) =>
     Promise.resolve(
       routes[`${init?.method ?? "GET"} ${url}`]?.() ?? Response.json([], { status: 200 }),
     ),
   );
   const notify = vi.fn();
-  render(<DrivePicker authFetch={authFetch} notify={notify} />);
+  render(<DrivePicker authFetch={authFetch} notify={notify} tags={tags} />);
   return { authFetch, notify };
 }
 
@@ -57,7 +59,11 @@ describe("D-0060 Drive picker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Import selected (1)" }));
     await waitFor(() => expect(notify).toHaveBeenCalledWith("ok", expect.stringMatching(/queued/)));
     const post = authFetch.mock.calls.find(([, i]) => i?.method === "POST");
-    expect(post?.[1]?.body).toBe('{"file_ids":["f1"]}');
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({
+      file_ids: ["f1"],
+      department_ids: ["d1"],
+      classification: "internal",
+    });
   });
 
   it("shows an error when a folder cannot be loaded", async () => {
@@ -66,5 +72,17 @@ describe("D-0060 Drive picker", () => {
         Response.json({ detail: "x" }, { status: 409 }),
     });
     expect(await screen.findByText("Could not load this folder.")).toBeInTheDocument();
+  });
+
+  it("AC-WEBACC-02 import stays disabled until a department is chosen", async () => {
+    setup(
+      {
+        "GET /api/connectors/gdrive/browse?folder_id=root": () =>
+          Response.json([file("f1", "a.pdf")]),
+      },
+      { departmentIds: [], classification: "internal" },
+    );
+    fireEvent.click(await screen.findByLabelText("a.pdf"));
+    expect(screen.getByRole("button", { name: "Import selected (1)" })).toBeDisabled();
   });
 });

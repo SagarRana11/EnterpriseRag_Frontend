@@ -9,6 +9,20 @@ const session = {
 };
 vi.mock("@/components/auth/session-provider", () => ({ useSession: () => session }));
 
+// The picker has its own tests; here it files every upload under one department.
+const picker = { departmentIds: ["fin"] };
+vi.mock("@/components/access/access-tags-picker", async () => {
+  const { useEffect } = await import("react");
+  return {
+    AccessTagsPicker: ({ onChange }: { onChange: (t: unknown) => void }) => {
+      useEffect(() => {
+        onChange({ departmentIds: picker.departmentIds, classification: "internal" });
+      }, [onChange]);
+      return null;
+    },
+  };
+});
+
 const DOC = "3f2b8c1e-1d2a-4c5b-9e7f-0a1b2c3d4e5f";
 type Check = { name: string; result: string; detail: string | null };
 const all = (result: string): Check[] =>
@@ -26,6 +40,7 @@ function pick(...files: File[]) {
 const gets = () => session.authFetch.mock.calls.filter(([, i]) => !i?.method).length;
 
 beforeEach(() => {
+  picker.departmentIds = ["fin"];
   session.user = { role: "admin" };
   session.authFetch.mockReset();
 });
@@ -93,6 +108,10 @@ describe("AC-WEBUPLOAD-03 report", () => {
     const post = session.authFetch.mock.calls.find(([, i]) => i?.method === "POST");
     expect(post?.[0]).toBe("/api/documents");
     expect(post?.[1]?.body).toBeInstanceOf(FormData);
+    const form = post?.[1]?.body as FormData;
+    // AC-WEBACC-01: backend FR-ACC-08 tags travel with the file.
+    expect(form.getAll("departments")).toEqual(["fin"]);
+    expect(form.get("classification")).toBe("internal");
   });
 
   it("two files make two cards and two uploads", async () => {
@@ -267,5 +286,18 @@ describe("AC-WEBUPLOAD-06 earlier uploads", () => {
     );
     await waitFor(() => expect(screen.getByLabelText("new.docx").textContent).toContain("Done"));
     expect(session.authFetch.mock.calls.some(([u]) => u === `/api/documents/${OLD}`)).toBe(false);
+  });
+});
+
+describe("AC-WEBACC-01 departments required", () => {
+  it("file picker is disabled and nothing uploads without a department", () => {
+    picker.departmentIds = [];
+    render(<UploadReport />);
+    expect(screen.getByLabelText("Choose files")).toBeDisabled();
+    fireEvent.drop(screen.getByRole("region", { name: "Upload" }), {
+      dataTransfer: { files: [file("a.pdf")] },
+    });
+    expect(screen.getByText("Choose at least one department first.")).toBeTruthy();
+    expect(session.authFetch.mock.calls.filter(([, i]) => i?.method === "POST")).toHaveLength(0);
   });
 });

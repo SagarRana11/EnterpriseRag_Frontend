@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import auth from "@/components/auth/auth.module.css";
 import home from "@/components/auth/home.module.css";
+import { AccessTagsPicker } from "@/components/access/access-tags-picker";
 import { useSession } from "@/components/auth/session-provider";
+import { type AccessTags, EMPTY_TAGS, tagsReady } from "@/lib/access/tags";
 import { precheck } from "@/lib/upload/precheck";
 
 import { type CheckResult, CheckList } from "./check-list";
@@ -72,6 +74,8 @@ export function UploadReport({
 }) {
   const { user, authFetch } = useSession();
   const [cards, setCards] = useState<Card[]>([]);
+  const [tags, setTags] = useState<AccessTags>(EMPTY_TAGS);
+  const ready = tagsReady(tags);
   const nextKey = useRef(0);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const alive = useRef(true);
@@ -144,9 +148,12 @@ export function UploadReport({
   );
 
   const upload = useCallback(
-    async (key: number, file: File) => {
+    async (key: number, file: File, tags: AccessTags) => {
       const form = new FormData();
       form.append("file", file);
+      // FR-WEBACC-01: backend FR-ACC-08 requires 1..20 departments.
+      for (const id of tags.departmentIds) form.append("departments", id);
+      form.append("classification", tags.classification);
       let documentId: string;
       try {
         const resp = await authFetch("/api/documents", { method: "POST", body: form });
@@ -220,14 +227,15 @@ export function UploadReport({
   const onFiles = (files: FileList | File[] | null) => {
     for (const file of Array.from(files ?? [])) {
       const key = nextKey.current++;
-      const problem = precheck(file);
+      // A dropped file must not vanish silently while no department is chosen.
+      const problem = ready ? precheck(file) : "Choose at least one department first.";
       const card: Card = { key, name: file.name, size: file.size, state: "uploading" };
       if (problem) {
         setCards((all) => [{ ...card, state: "error", error: problem }, ...all]);
         continue;
       }
       setCards((all) => [card, ...all]);
-      void upload(key, file);
+      void upload(key, file, tags);
     }
   };
 
@@ -250,15 +258,17 @@ export function UploadReport({
           onFiles(e.dataTransfer.files);
         }}
       >
+        <AccessTagsPicker authFetch={authFetch} value={tags} onChange={setTags} />
         <p className={styles.muted}>
           Drop files here or choose them. PDF, DOCX, PPTX, XLSX, CSV, HTML, MD, TXT up to 50 MB.
         </p>
-        <label className={auth.button}>
+        <label className={auth.button} aria-disabled={!ready}>
           Choose files
           <input
             className={styles.hidden}
             type="file"
             multiple
+            disabled={!ready}
             aria-label="Choose files"
             onChange={(e) => {
               onFiles(e.target.files);

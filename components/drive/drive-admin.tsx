@@ -5,7 +5,9 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 
 import auth from "@/components/auth/auth.module.css";
 import home from "@/components/auth/home.module.css";
+import { AccessTagsPicker } from "@/components/access/access-tags-picker";
 import { useSession } from "@/components/auth/session-provider";
+import { type AccessTags, EMPTY_TAGS, tagsReady } from "@/lib/access/tags";
 import { folderId } from "@/lib/drive/folder-id";
 
 import { DrivePicker } from "./drive-picker";
@@ -91,6 +93,7 @@ export function DriveAdmin() {
   const [busy, setBusy] = useState(false);
   const [viewing, setViewing] = useState<ViewerFile | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  const [tags, setTags] = useState<AccessTags>(EMPTY_TAGS);
   const [notice, setNotice] = useState<Notice>(() => {
     const flag = params.get("gdrive");
     if (flag === "connected") return { kind: "ok", text: "Google Drive connected." };
@@ -214,7 +217,12 @@ export function DriveAdmin() {
     void run(async () => {
       const resp = await authFetch("/api/connectors/gdrive/folders", {
         method: "POST",
-        body: JSON.stringify({ folder_id: id }),
+        // FR-WEBACC-02: files synced from this folder are filed under these tags.
+        body: JSON.stringify({
+          folder_id: id,
+          department_ids: tags.departmentIds,
+          classification: tags.classification,
+        }),
       });
       if (resp.ok) {
         setInput("");
@@ -350,6 +358,7 @@ export function DriveAdmin() {
               Sync now
             </button>
           </div>
+          <AccessTagsPicker authFetch={authFetch} value={tags} onChange={setTags} />
           <form className={styles.add} onSubmit={addFolder}>
             <label className={auth.field}>
               Folder ID or URL
@@ -359,7 +368,7 @@ export function DriveAdmin() {
                 placeholder="https://drive.google.com/drive/folders/…"
               />
             </label>
-            <button className={auth.secondary} type="submit" disabled={busy}>
+            <button className={auth.secondary} type="submit" disabled={busy || !tagsReady(tags)}>
               Add folder
             </button>
           </form>
@@ -472,6 +481,7 @@ export function DriveAdmin() {
           authFetch={authFetch}
           notify={(kind, text) => setNotice({ kind, text })}
           onAddFolder={registerFolder}
+          tags={tags}
         />
       )}
 

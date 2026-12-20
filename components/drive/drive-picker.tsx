@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import auth from "@/components/auth/auth.module.css";
 import home from "@/components/auth/home.module.css";
+import { type AccessTags, tagsReady } from "@/lib/access/tags";
 
 import styles from "./drive.module.css";
 
@@ -46,10 +47,12 @@ export function DrivePicker({
   authFetch,
   notify,
   onAddFolder,
+  tags,
 }: {
   authFetch: AuthFetch;
   notify: Notify;
   onAddFolder?: (folderId: string) => void;
+  tags: AccessTags;
 }) {
   const [path, setPath] = useState<Crumb[]>([{ id: "root", name: "My Drive" }]);
   const [forward, setForward] = useState<Crumb[]>([]);
@@ -119,7 +122,12 @@ export function DrivePicker({
     try {
       const resp = await authFetch("/api/connectors/gdrive/import", {
         method: "POST",
-        body: JSON.stringify({ file_ids: [...picked.keys()] }),
+        // FR-WEBACC-02: imported files are filed under the tags chosen above.
+        body: JSON.stringify({
+          file_ids: [...picked.keys()],
+          department_ids: tags.departmentIds,
+          classification: tags.classification,
+        }),
       });
       if (resp.ok) {
         notify(
@@ -147,7 +155,7 @@ export function DrivePicker({
         <button
           className={auth.button}
           type="button"
-          disabled={importing || picked.size === 0}
+          disabled={importing || picked.size === 0 || !tagsReady(tags)}
           onClick={() => void importPicked()}
         >
           Import selected ({picked.size})
@@ -222,6 +230,7 @@ export function DrivePicker({
             <button
               type="button"
               className={auth.secondary}
+              disabled={!tagsReady(tags)}
               onClick={() => onAddFolder(current.id)}
             >
               Sync this folder
