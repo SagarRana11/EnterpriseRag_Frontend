@@ -2,12 +2,17 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UploadReport } from "./upload-report";
+import { accessValue, memberMe, superAdminMe } from "@/lib/access/test-access";
 
 const session = {
   user: { role: "admin" } as { role: string },
   authFetch: vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(),
 };
 vi.mock("@/components/auth/session-provider", () => ({ useSession: () => session }));
+
+// FR-WEBACC-03: page gates read the access context (Super Admin unless a test says otherwise).
+const access = { value: accessValue(superAdminMe()) };
+vi.mock("@/components/access/access-provider", () => ({ useAccess: () => access.value }));
 
 // The picker has its own tests; here it files every upload under one department.
 const picker = { departmentIds: ["fin"] };
@@ -40,16 +45,43 @@ function pick(...files: File[]) {
 const gets = () => session.authFetch.mock.calls.filter(([, i]) => !i?.method).length;
 
 beforeEach(() => {
+  access.value = accessValue(superAdminMe());
   picker.departmentIds = ["fin"];
   session.user = { role: "admin" };
   session.authFetch.mockReset();
 });
 
+describe("AC-WEBACC-03 upload by department role", () => {
+  it("a contributor sees the upload controls", () => {
+    access.value = accessValue(memberMe({ fin: "contributor" }));
+    render(<UploadReport />);
+    expect(screen.getByLabelText("Choose files")).toBeTruthy();
+  });
+
+  it("a viewer does not", () => {
+    access.value = accessValue(memberMe({ fin: "viewer" }));
+    render(<UploadReport />);
+    expect(screen.queryByLabelText("Choose files")).toBeNull();
+  });
+
+  it("says so when /access/me fails instead of hiding the page as forbidden", () => {
+    access.value = accessValue(null, "error");
+    render(<UploadReport />);
+    expect(screen.getByRole("alert").textContent).toMatch(/Could not load your permissions/);
+  });
+
+  it("waits for /access/me before deciding", () => {
+    access.value = accessValue(null, "loading");
+    render(<UploadReport />);
+    expect(screen.getByRole("status").textContent).toBe("Loading…");
+  });
+});
+
 describe("AC-WEBUPLOAD-04 roles", () => {
   it("non-admin sees no controls", () => {
-    session.user = { role: "user" };
+    access.value = accessValue(memberMe({}));
     render(<UploadReport />);
-    expect(screen.getByText("Admins only.")).toBeTruthy();
+    expect(screen.getByText("You cannot file documents in any department.")).toBeTruthy();
     expect(screen.queryByLabelText("Choose files")).toBeNull();
   });
 });

@@ -2,15 +2,16 @@
 
 import { useEffect, useState } from "react";
 
+import { allowedClassifications, canTagDepartment } from "@/lib/access/ability";
 import {
   type AccessTags,
-  CLASSIFICATIONS,
   type Classification,
   type Department,
   MAX_DEPARTMENTS,
   taggable,
-  tagsProblem,
 } from "@/lib/access/tags";
+
+import { useAccess } from "./access-provider";
 
 import styles from "./access.module.css";
 
@@ -22,8 +23,13 @@ interface Props {
 
 // FR-WEBACC-01/02: departments and classification a new document is filed under.
 export function AccessTagsPicker({ authFetch, value, onChange }: Props) {
-  const [departments, setDepartments] = useState<Department[] | null>(null);
+  const { me, ability } = useAccess();
+  const [loaded, setLoaded] = useState<Department[] | null>(null);
   const [failed, setFailed] = useState(false);
+  // FR-WEBACC-03: offer only departments the caller may file documents into.
+  const departments = loaded && loaded.filter((d) => canTagDepartment(me, ability, d));
+  const chosen = (departments ?? []).filter((d) => value.departmentIds.includes(d.id));
+  const options = allowedClassifications(me, ability, chosen);
 
   useEffect(() => {
     let live = true;
@@ -32,7 +38,7 @@ export function AccessTagsPicker({ authFetch, value, onChange }: Props) {
         const resp = await authFetch("/api/departments");
         if (!resp.ok) throw new Error(String(resp.status));
         const rows = (await resp.json()) as Department[];
-        if (live) setDepartments(taggable(rows));
+        if (live) setLoaded(taggable(rows));
       } catch {
         if (live) setFailed(true);
       }
@@ -45,15 +51,20 @@ export function AccessTagsPicker({ authFetch, value, onChange }: Props) {
   const toggle = (id: string) => {
     const has = value.departmentIds.includes(id);
     if (!has && value.departmentIds.length >= MAX_DEPARTMENTS) return;
-    onChange({
-      ...value,
-      departmentIds: has
-        ? value.departmentIds.filter((d) => d !== id)
-        : [...value.departmentIds, id],
-    });
+    const departmentIds = has
+      ? value.departmentIds.filter((d) => d !== id)
+      : [...value.departmentIds, id];
+    // Keep the classification valid for every chosen department (backend can_tag, TD-0055).
+    const allowed = allowedClassifications(
+      me,
+      ability,
+      (departments ?? []).filter((d) => departmentIds.includes(d.id)),
+    );
+    const classification = allowed.includes(value.classification)
+      ? value.classification
+      : (allowed.at(-1) ?? "public");
+    onChange({ departmentIds, classification });
   };
-
-  const problem = departments ? tagsProblem(value, departments) : null;
 
   return (
     <fieldset className={styles.tags}>
@@ -83,14 +94,13 @@ export function AccessTagsPicker({ authFetch, value, onChange }: Props) {
           value={value.classification}
           onChange={(e) => onChange({ ...value, classification: e.target.value as Classification })}
         >
-          {CLASSIFICATIONS.map((c) => (
+          {options.map((c) => (
             <option key={c} value={c}>
               {c[0].toUpperCase() + c.slice(1)}
             </option>
           ))}
         </select>
       </label>
-      {problem && <p role="alert">{problem}</p>}
       {departments && departments.length > 0 && value.departmentIds.length === 0 && (
         <p className={styles.muted}>Choose at least one department.</p>
       )}

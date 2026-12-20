@@ -29,11 +29,11 @@ export function tagsReady(tags: AccessTags): boolean {
   return tags.departmentIds.length > 0 && tags.departmentIds.length <= MAX_DEPARTMENTS;
 }
 
-// Backend: Org-wide holds public documents only.
-export function tagsProblem(tags: AccessTags, departments: Department[]): string | null {
-  const orgWide = departments.find((d) => d.kind === "org_wide");
-  if (orgWide && tags.departmentIds.includes(orgWide.id) && tags.classification !== "public") {
-    return `${orgWide.name} only accepts public documents.`;
-  }
-  return null;
+// Backend RequestedDepartments (FR-ACC-05/12): named departments, "all" (Super Admin), or omitted.
+export type DepartmentScope = string[] | "all";
+
+// Request body field; an empty selection is omitted so the backend uses the caller's default scope.
+export function scopeField(scope: DepartmentScope): { departments?: string[] | "all" } {
+  if (scope === "all") return { departments: "all" };
+  return scope.length ? { departments: scope } : {};
 }

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DriveAdmin } from "./drive-admin";
+import { accessValue, memberMe, superAdminMe } from "@/lib/access/test-access";
 
 let search = new URLSearchParams();
 vi.mock("next/navigation", () => ({ useSearchParams: () => search }));
@@ -11,6 +12,10 @@ const session = {
   authFetch: vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(),
 };
 vi.mock("@/components/auth/session-provider", () => ({ useSession: () => session }));
+
+// FR-WEBACC-03: page gates read the access context (Super Admin unless a test says otherwise).
+const access = { value: accessValue(superAdminMe()) };
+vi.mock("@/components/access/access-provider", () => ({ useAccess: () => access.value }));
 
 const assign = vi.fn();
 
@@ -24,6 +29,7 @@ function backend(routes: Routes) {
 const calls = () => session.authFetch.mock.calls.map(([u, i]) => `${i?.method ?? "GET"} ${u}`);
 
 beforeEach(() => {
+  access.value = accessValue(superAdminMe());
   search = new URLSearchParams();
   session.user = { role: "admin" };
   session.authFetch.mockReset();
@@ -127,7 +133,7 @@ describe("AC-WEBDRIVE-04 notices and roles", () => {
   });
 
   it("non-admin sees no controls and no calls", async () => {
-    session.user = { role: "user" };
+    access.value = accessValue(memberMe({}));
     backend(connected);
     render(<DriveAdmin />);
     expect(screen.getByText("Admins only.")).toBeTruthy();

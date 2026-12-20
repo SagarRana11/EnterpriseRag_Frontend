@@ -16,20 +16,20 @@ Markers: `[ ]` todo, `[~]` in progress, `[x]` done, `[!]` blocked (give reason).
   - Output: components/drive/drive-admin.tsx, components/drive/drive-picker.tsx, tests
   - Verify: make verify
   - Evidence: components/drive/drive-picker.test.tsx, drive-admin.test.tsx (AC-WEBACC-02). Frontend lint, typecheck, vitest 154+ passed, build ok, npm audit no high; format:check fails only on 3 pre-existing CSS files (auth, home, orchestration). Evaluator PASS with 4 minors: 2 and 3 fixed, 1 and 4 in TD-0055 (2026-12-20).
-- [ ] WebAcc/ability/003 `/access/me` proxy, CASL ability provider, replace role gates
+- [x] WebAcc/ability/003 `/access/me` proxy, CASL ability provider, replace role gates
   - Covers: FR-WEBACC-03, AC-WEBACC-03
   - Depends on: backend Access/001-008
   - Batch: B2
-  - Output: `app/api/access/me`, `lib/access/*`, `components/auth/*`, gated pages, tests
+  - Output: `app/api/access/me`, `lib/access/*`, `components/access/access-provider.tsx`, `app/layout.tsx`, gated pages, tests
   - Verify: make verify
-  - Evidence:
-- [ ] WebAcc/scope/004 Department selector in search and chat (multi-select + "All", Super Admin default All), `department` stage label, restricted citations
-  - Covers: FR-WEBACC-04, FR-WEBACC-08, FR-WEBACC-09, AC-WEBACC-04
+  - Evidence: components/upload/upload-report.test.tsx, components/access/access-tags-picker.test.tsx (AC-WEBACC-03). Frontend lint, typecheck, vitest 164 passed, build ok, npm audit no high; format:check fails only on 2 pre-existing auth CSS files. Evaluator: 003 PASS, 004 FAIL on FR-WEBACC-08 (deferred by owner, D-0139); minors 1, 3, 4 fixed, 2 checked (hint matches D-0130 default) (2026-12-20).
+- [x] WebAcc/scope/004 Department selector in search and chat (multi-select + "All", Super Admin default All), `department` stage label, restricted citations
+  - Covers: FR-WEBACC-04, FR-WEBACC-09, AC-WEBACC-04 (FR-WEBACC-08 deferred, D-0139, TD-0056)
   - Depends on: WebAcc/ability/003, WebOrch/page/003
   - Batch: B2
   - Output: `components/search/*`, `components/orchestration/*`, tests
   - Verify: make verify
-  - Evidence:
+  - Evidence: components/access/department-scope.test.tsx, search-page.test.tsx, orchestration-page.test.tsx (AC-WEBACC-04). Frontend lint, typecheck, vitest 164 passed, build ok, npm audit no high; format:check fails only on 2 pre-existing auth CSS files. Evaluator: 003 PASS, 004 FAIL on FR-WEBACC-08 (deferred by owner, D-0139); minors 1, 3, 4 fixed, 2 checked (hint matches D-0130 default) (2026-12-20).
 - [ ] WebAcc/departments/005 `/departments` admin page: list, create, rename, archive, purge with confirm token; members with user lookup picker
   - Covers: FR-WEBACC-05, FR-WEBACC-06
   - Depends on: WebAcc/ability/003, backend UserLookup/route/002

@@ -6,7 +6,9 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import auth from "@/components/auth/auth.module.css";
 import home from "@/components/auth/home.module.css";
 import { AccessTagsPicker } from "@/components/access/access-tags-picker";
+import { useAccess } from "@/components/access/access-provider";
 import { useSession } from "@/components/auth/session-provider";
+import { isSuperAdmin } from "@/lib/access/ability";
 import { type AccessTags, EMPTY_TAGS, tagsReady } from "@/lib/access/tags";
 import { folderId } from "@/lib/drive/folder-id";
 
@@ -82,7 +84,8 @@ function googleUrl(value: unknown): string | null {
 
 // FR-WEBDRIVE-02..07: Admin page for the Drive connector.
 export function DriveAdmin() {
-  const { user, authFetch } = useSession();
+  const { authFetch } = useSession();
+  const access = useAccess();
   const params = useSearchParams();
   const [connection, setConnection] = useState<Connection | null>(null);
   const [configured, setConfigured] = useState(true);
@@ -101,7 +104,8 @@ export function DriveAdmin() {
       return { kind: "error", text: "Google Drive connection failed. Try again." };
     return null;
   });
-  const isAdmin = user?.role === "admin";
+  // Drive connector routes are Super Admin only.
+  const isAdmin = isSuperAdmin(access.me);
 
   const loadConnection = useCallback(async () => {
     const resp = await authFetch("/api/connectors/gdrive");
@@ -154,6 +158,9 @@ export function DriveAdmin() {
     };
   }, [isAdmin, loadConnection, loadDocuments]);
 
+  if (access.status === "loading") return <p role="status">Loading…</p>;
+  if (access.status === "error")
+    return <p role="alert">Could not load your permissions. Reload the page to try again.</p>;
   if (!isAdmin) {
     return (
       <section className={home.panel}>

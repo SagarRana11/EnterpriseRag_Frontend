@@ -5,7 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import auth from "@/components/auth/auth.module.css";
 import home from "@/components/auth/home.module.css";
 import { AccessTagsPicker } from "@/components/access/access-tags-picker";
+import { useAccess } from "@/components/access/access-provider";
 import { useSession } from "@/components/auth/session-provider";
+import { canUploadAnywhere } from "@/lib/access/ability";
 import { type AccessTags, EMPTY_TAGS, tagsReady } from "@/lib/access/tags";
 import { precheck } from "@/lib/upload/precheck";
 
@@ -72,7 +74,10 @@ export function UploadReport({
   pollMs?: number;
   timeoutMs?: number;
 }) {
-  const { user, authFetch } = useSession();
+  const { authFetch } = useSession();
+  const access = useAccess();
+  // FR-WEBACC-03: anyone who may tag documents in some department can upload.
+  const canUpload = canUploadAnywhere(access.me, access.ability);
   const [cards, setCards] = useState<Card[]>([]);
   const [tags, setTags] = useState<AccessTags>(EMPTY_TAGS);
   const ready = tagsReady(tags);
@@ -191,7 +196,7 @@ export function UploadReport({
 
   // FR-WEBUPLOAD-08 (D-0068): earlier uploads come back when the page opens again.
   useEffect(() => {
-    if (user?.role !== "admin") return;
+    if (!canUpload) return;
     void (async () => {
       try {
         const resp = await authFetch("/api/documents");
@@ -222,7 +227,7 @@ export function UploadReport({
         // List is a convenience: new uploads still work without it.
       }
     })();
-  }, [authFetch, track, user?.role]);
+  }, [authFetch, track, canUpload]);
 
   const onFiles = (files: FileList | File[] | null) => {
     for (const file of Array.from(files ?? [])) {
@@ -239,10 +244,13 @@ export function UploadReport({
     }
   };
 
-  if (user?.role !== "admin") {
+  if (access.status === "loading") return <p role="status">Loading…</p>;
+  if (access.status === "error")
+    return <p role="alert">Could not load your permissions. Reload the page to try again.</p>;
+  if (!canUpload) {
     return (
       <section className={home.panel}>
-        <p className={styles.muted}>Admins only.</p>
+        <p className={styles.muted}>You cannot file documents in any department.</p>
       </section>
     );
   }

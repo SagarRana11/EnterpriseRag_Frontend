@@ -4,13 +4,21 @@ Frontend debt. Format and rules as [RAG_PROJ register](../../backend/.project/TE
 
 ## Open
 
+### TD-0056 Restricted citations not rendered (FR-WEBACC-08)
+
+- Type: code Severity: low Introduced: 2026-12-20, spec 009 B2 (D-0139)
+- Description: backend returns `{n, department_id, restricted: true}` for citations outside the reader's scope; no frontend view shows citations from that route yet.
+- Impact: none today; must be handled when a citations view is built.
+- Proposed fix: render restricted entries as "Restricted source" without title or text.
+- Owner/target: first frontend spec that shows conversation citations. Status: Open
+
 ### TD-0055 Access tags picker: Org-wide warning does not block submit; disabled label styling
 
 - Type: code Severity: low Introduced: 2026-12-20, spec 009 B1 (D-0137)
 - Description: `tagsReady` ignores `tagsProblem`, so Org-wide + non-public still submits and the backend `can_tag` returns 403 (shown as the upload/Drive error). The "Choose files" label sets `aria-disabled` but keeps the enabled look.
 - Impact: one avoidable failed request; cosmetic.
 - Proposed fix: include the Org-wide rule in readiness; disabled style on the label.
-- Owner/target: spec 009 B2. Status: Open
+- Owner/target: spec 009 B2. Status: Open (item 1 resolved 2026-12-20 in B2: Org-wide forces Public; label styling open)
 
 ### TD-0029 Cross-tab refresh race can sign the user out
 
