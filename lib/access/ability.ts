@@ -74,3 +74,9 @@ export function allowedClassifications(
     chosen.every((d) => (d.kind === "org_wide" ? c === "public" : canTag(ability, d.id, c))),
   );
 }
+
+// Backend FR-ACC-19: Super Admin, or Dept Admin of every department of the document.
+export function canManageDocument(me: Me | null, ability: AppAbility, departmentIds: string[]) {
+  if (isSuperAdmin(me)) return true;
+  return departmentIds.length > 0 && departmentIds.every((d) => ability.can("manage", document(d)));
+}

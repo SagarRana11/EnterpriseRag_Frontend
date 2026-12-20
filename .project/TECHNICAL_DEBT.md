@@ -4,6 +4,14 @@ Frontend debt. Format and rules as [RAG_PROJ register](../../backend/.project/TE
 
 ## Open
 
+### TD-0057 Departments page: members shown by id; browser prompts
+
+- Type: code Severity: low Introduced: 2026-12-20, spec 009 B3 (D-0140)
+- Description: backend `MembershipOut` has no email, so members not seen in a lookup show as user ids. Rename and purge confirmation use `window.prompt` (not accessible, unstyled).
+- Impact: harder to read member lists; basic dialogs.
+- Proposed fix: add `email` to backend `MembershipOut` (backend change); replace prompts with an in-page dialog.
+- Owner/target: next departments UI change. Status: Open
+
 ### TD-0056 Restricted citations not rendered (FR-WEBACC-08)
 
 - Type: code Severity: low Introduced: 2026-12-20, spec 009 B2 (D-0139)

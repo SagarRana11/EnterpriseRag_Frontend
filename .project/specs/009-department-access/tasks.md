@@ -30,17 +30,17 @@ Markers: `[ ]` todo, `[~]` in progress, `[x]` done, `[!]` blocked (give reason).
   - Output: `components/search/*`, `components/orchestration/*`, tests
   - Verify: make verify
   - Evidence: components/access/department-scope.test.tsx, search-page.test.tsx, orchestration-page.test.tsx (AC-WEBACC-04). Frontend lint, typecheck, vitest 164 passed, build ok, npm audit no high; format:check fails only on 2 pre-existing auth CSS files. Evaluator: 003 PASS, 004 FAIL on FR-WEBACC-08 (deferred by owner, D-0139); minors 1, 3, 4 fixed, 2 checked (hint matches D-0130 default) (2026-12-20).
-- [ ] WebAcc/departments/005 `/departments` admin page: list, create, rename, archive, purge with confirm token; members with user lookup picker
+- [x] WebAcc/departments/005 `/departments` admin page: list, create, rename, archive, purge with confirm token; members with user lookup picker
   - Covers: FR-WEBACC-05, FR-WEBACC-06
   - Depends on: WebAcc/ability/003, backend UserLookup/route/002
   - Batch: B3
   - Output: `app/departments/page.tsx`, `app/api/admin/departments/[[...path]]`, `app/api/departments/[[...path]]`, `app/api/users/lookup`, `components/departments/*`, tests
   - Verify: make verify
-  - Evidence:
-- [ ] WebAcc/doc-access/006 Show document departments and classification; access editor via `PATCH /documents/{id}/access` (retry on 503)
+  - Evidence: components/departments/departments-admin.test.tsx, lib/access/proxy.test.ts (FR-WEBACC-05, FR-WEBACC-06). Frontend lint, typecheck, vitest 179 passed, build ok; format:check fails only on 2 pre-existing auth CSS files. Evaluator PASS, no blockers; minor 1 fixed (name asked before purge request), 2-4 accepted, TD-0057 (2026-12-20).
+- [x] WebAcc/doc-access/006 Show document departments and classification; access editor via `PATCH /documents/{id}/access` (retry on 503)
   - Covers: FR-WEBACC-07
   - Depends on: WebAcc/tags/001, WebAcc/ability/003
   - Batch: B3
   - Output: `app/api/documents/[id]/access`, document list/detail components, tests
   - Verify: make verify
-  - Evidence:
+  - Evidence: components/access/document-access.test.tsx (FR-WEBACC-07); Access column in components/drive/drive-admin.tsx. Frontend lint, typecheck, vitest 179 passed, build ok; format:check fails only on 2 pre-existing auth CSS files. Evaluator PASS, no blockers; minor 1 fixed (name asked before purge request), 2-4 accepted, TD-0057 (2026-12-20).

@@ -6,10 +6,11 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import auth from "@/components/auth/auth.module.css";
 import home from "@/components/auth/home.module.css";
 import { AccessTagsPicker } from "@/components/access/access-tags-picker";
+import { DocumentAccess } from "@/components/access/document-access";
 import { useAccess } from "@/components/access/access-provider";
 import { useSession } from "@/components/auth/session-provider";
 import { isSuperAdmin } from "@/lib/access/ability";
-import { type AccessTags, EMPTY_TAGS, tagsReady } from "@/lib/access/tags";
+import { type AccessTags, type Classification, EMPTY_TAGS, tagsReady } from "@/lib/access/tags";
 import { folderId } from "@/lib/drive/folder-id";
 
 import { DrivePicker } from "./drive-picker";
@@ -34,6 +35,9 @@ interface DocumentRow {
   active_version_id: string | null;
   latest_version: { id: string; status: string; mime_type: string; size_bytes: number } | null;
   updated_at: string;
+  // Backend DocumentOut (spec 013 FR-ACC-07).
+  department_ids?: string[];
+  classification?: Classification;
 }
 type Notice = { kind: "ok" | "error"; text: string } | null;
 
@@ -424,6 +428,7 @@ export function DriveAdmin() {
                   <th>Name</th>
                   <th>Source</th>
                   <th>Status</th>
+                  <th>Access</th>
                   <th>Updated</th>
                   <th aria-label="Actions" />
                 </tr>
@@ -459,6 +464,18 @@ export function DriveAdmin() {
                         >
                           {status}
                         </span>
+                      </td>
+                      <td>
+                        {d.department_ids && d.classification && (
+                          <DocumentAccess
+                            authFetch={authFetch}
+                            documentId={d.id}
+                            title={d.title}
+                            departmentIds={d.department_ids}
+                            classification={d.classification}
+                            onSaved={() => void loadDocuments()}
+                          />
+                        )}
                       </td>
                       <td className={styles.muted}>{d.updated_at ? ago(d.updated_at) : ""}</td>
                       <td className={styles.right}>

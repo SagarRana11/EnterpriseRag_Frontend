@@ -11,6 +11,7 @@ const NAV = [
   { key: "drive", href: "/drive", label: "Google Drive" },
   { key: "upload", href: "/upload", label: "Upload" },
   { key: "search", href: "/search", label: "Search" },
+  { key: "departments", href: "/departments", label: "Departments" },
 ] as const;
 
 // Floating glass sidebar + content column.

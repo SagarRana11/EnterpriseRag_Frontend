@@ -38,3 +38,24 @@
   color: var(--muted, #6b7280);
   margin: 0;
 }
+
+.access {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.edit {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.editor {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 18rem;
+}
