@@ -12,6 +12,7 @@ const NAV = [
   { key: "upload", href: "/upload", label: "Upload" },
   { key: "search", href: "/search", label: "Search" },
   { key: "departments", href: "/departments", label: "Departments" },
+  { key: "orchestration", href: "/orchestration", label: "Agent flow" },
 ] as const;
 
 // Floating glass sidebar + content column.

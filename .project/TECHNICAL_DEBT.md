@@ -4,6 +4,14 @@ Frontend debt. Format and rules as [RAG_PROJ register](../../backend/.project/TE
 
 ## Open
 
+### TD-0058 Orchestration page ignores a mid-stream guardrail block
+
+- Type: code Severity: medium Introduced: 2026-12-20, spec 008 Evaluator (D-0142)
+- Description: backend spec 012 says the client replaces a partial answer with the refusal when output rails block it (outcome `blocked`), but `docs/api/conversation-sse.md` names no event for it, so `reduce()` keeps the streamed tokens. A 429 cooldown shows no Retry-After hint.
+- Impact: an Admin may see partial blocked text in the orchestration view.
+- Proposed fix: backend documents the block event in the SSE contract; frontend replaces the answer on it and shows Retry-After on 429.
+- Owner/target: backend contract decision first, then frontend. Status: Open
+
 ### TD-0057 Departments page: members shown by id; browser prompts
 
 - Type: code Severity: low Introduced: 2026-12-20, spec 009 B3 (D-0140)

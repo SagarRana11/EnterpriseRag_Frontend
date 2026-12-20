@@ -1,7 +1,7 @@
 # Spec: Department access in the frontend
 
 Feature code: WEBACC
-Status: Approved
+Status: Implemented
 Approved by: sagar rana Approved on: 2026-12-20 (D-0136)
 Related ADRs: -
 
