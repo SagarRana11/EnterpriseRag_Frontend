@@ -3,10 +3,11 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
+import ui from "@/components/ui/ui.module.css";
 import { safeReturnTo } from "@/lib/auth/return-to";
 
+import { AuthLayout } from "./auth-layout";
 import styles from "./auth.module.css";
-import { Brand } from "./brand";
 import { useSession } from "./session-provider";
 
 export function LoginForm() {
@@ -31,25 +32,37 @@ export function LoginForm() {
   }
 
   return (
-    <main className={styles.shell}>
-      <section className={styles.card} aria-labelledby="login-title">
-        <Brand />
+    <AuthLayout>
+      <section aria-labelledby="login-title">
         <h1 id="login-title">Sign in</h1>
+        <p className={styles.lead}>Ask your organisation&apos;s documents and check the source.</p>
         <form className={styles.form} onSubmit={onSubmit} noValidate>
           {error && (
-            <p className={styles.error} role="alert">
+            <p className={ui.alert} role="alert">
               {error}
             </p>
           )}
-          <label className={styles.field}>
+          <label className={ui.field}>
             Email
-            <input name="email" type="email" autoComplete="username" required />
+            <input
+              className={ui.input}
+              name="email"
+              type="email"
+              autoComplete="username"
+              required
+            />
           </label>
-          <label className={styles.field}>
+          <label className={ui.field}>
             Password
-            <input name="password" type="password" autoComplete="current-password" required />
+            <input
+              className={ui.input}
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+            />
           </label>
-          <button className={styles.button} type="submit" disabled={busy || status === "loading"}>
+          <button className={styles.submit} type="submit" disabled={busy || status === "loading"}>
             {busy ? "Signing in…" : "Sign in"}
           </button>
           <p className={styles.footnote}>
@@ -57,6 +70,6 @@ export function LoginForm() {
           </p>
         </form>
       </section>
-    </main>
+    </AuthLayout>
   );
 }
