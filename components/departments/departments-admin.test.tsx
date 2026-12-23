@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { accessValue, memberMe, superAdminMe } from "@/lib/access/test-access";
 
@@ -44,7 +44,6 @@ beforeEach(() => {
   access.value = accessValue(superAdminMe());
   session.authFetch.mockReset();
 });
-afterEach(() => vi.unstubAllGlobals());
 
 describe("FR-WEBACC-05 departments (Super Admin)", () => {
   it("creates with a slug from the name", async () => {
@@ -70,14 +69,18 @@ describe("FR-WEBACC-05 departments (Super Admin)", () => {
     await screen.findByRole("button", { name: "Finance" });
     expect(screen.getAllByRole("button", { name: "Archive" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+    expect(call(`POST /api/admin/departments/${FIN}/archive`)).toBeUndefined();
+    fireEvent.click(screen.getByRole("button", { name: "Archive department" }));
     expect(await screen.findByText("Finance archived.")).toBeTruthy();
   });
 
+  const openPurge = async () => {
+    render(<DepartmentsAdmin />);
+    fireEvent.click(await screen.findByRole("button", { name: "Purge" }));
+    return screen.getByLabelText("Type Old to confirm");
+  };
+
   it("purges an archived department in two steps after the name is typed", async () => {
-    vi.stubGlobal(
-      "prompt",
-      vi.fn(() => "Old"),
-    );
     backend({
       "GET /api/departments": DEPTS,
       [`POST /api/admin/departments/${OLD}/purge`]: () =>
@@ -85,28 +88,36 @@ describe("FR-WEBACC-05 departments (Super Admin)", () => {
       [`POST /api/admin/departments/${OLD}/purge/confirm`]: () =>
         new Response(null, { status: 204 }),
     });
-    render(<DepartmentsAdmin />);
-    fireEvent.click(await screen.findByRole("button", { name: "Purge" }));
+    fireEvent.change(await openPurge(), { target: { value: "Old" } });
+    fireEvent.click(screen.getByRole("button", { name: "Purge department" }));
     expect(await screen.findByText("Old purged.")).toBeTruthy();
     const confirm = call(`POST /api/admin/departments/${OLD}/purge/confirm`);
     expect(JSON.parse(String(confirm?.[1]?.body))).toEqual({ confirm_token: "tok" });
   });
 
-  it("cancels the purge when the typed name does not match", async () => {
-    vi.stubGlobal(
-      "prompt",
-      vi.fn(() => "old"),
-    );
-    backend({
-      "GET /api/departments": DEPTS,
-      [`POST /api/admin/departments/${OLD}/purge`]: () =>
-        Response.json({ confirm_token: "tok", expires_in: 300 }),
-    });
-    render(<DepartmentsAdmin />);
-    fireEvent.click(await screen.findByRole("button", { name: "Purge" }));
-    expect(await screen.findByText("Purge cancelled.")).toBeTruthy();
+  it("does not purge while the typed name does not match", async () => {
+    backend({ "GET /api/departments": DEPTS });
+    const input = await openPurge();
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: "old" } });
+    expect(screen.getByRole("button", { name: "Purge department" })).toBeDisabled();
+    fireEvent.submit(input.closest("form")!);
     // FR-ACC-16: nothing is requested when the name does not match.
     expect(call(`POST /api/admin/departments/${OLD}/purge`)).toBeUndefined();
+  });
+
+  it("renames in a dialog", async () => {
+    backend({
+      "GET /api/departments": DEPTS,
+      [`PATCH /api/admin/departments/${FIN}`]: () => Response.json(dept(FIN, "Treasury")),
+    });
+    render(<DepartmentsAdmin />);
+    fireEvent.click(await screen.findByRole("button", { name: "Rename" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: " Treasury " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save name" }));
+    expect(await screen.findByText("Renamed.")).toBeTruthy();
+    const body = call(`PATCH /api/admin/departments/${FIN}`)?.[1]?.body;
+    expect(JSON.parse(String(body))).toEqual({ name: "Treasury" });
   });
 });
 

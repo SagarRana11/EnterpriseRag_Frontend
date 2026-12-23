@@ -18,7 +18,7 @@ Frontend debt. Format and rules as [RAG_PROJ register](../../backend/.project/TE
 - Description: backend `MembershipOut` has no email, so members not seen in a lookup show as user ids. Rename and purge confirmation use `window.prompt` (not accessible, unstyled).
 - Impact: harder to read member lists; basic dialogs.
 - Proposed fix: add `email` to backend `MembershipOut` (backend change); replace prompts with an in-page dialog.
-- Owner/target: next departments UI change. Status: Open
+- Owner/target: next departments UI change. Status: Open (dialogs resolved 2026-12-20, D-0144; the page shows `email` as soon as the backend sends it)
 
 ### TD-0056 Restricted citations not rendered (FR-WEBACC-08)
 
@@ -34,7 +34,7 @@ Frontend debt. Format and rules as [RAG_PROJ register](../../backend/.project/TE
 - Description: `tagsReady` ignores `tagsProblem`, so Org-wide + non-public still submits and the backend `can_tag` returns 403 (shown as the upload/Drive error). The "Choose files" label sets `aria-disabled` but keeps the enabled look.
 - Impact: one avoidable failed request; cosmetic.
 - Proposed fix: include the Org-wide rule in readiness; disabled style on the label.
-- Owner/target: spec 009 B2. Status: Open (item 1 resolved 2026-12-20 in B2: Org-wide forces Public; label styling open)
+- Owner/target: spec 009 B2. Status: Resolved (item 1 resolved 2026-12-20 in B2: Org-wide forces Public; item 2, label styling, resolved 2026-12-20, D-0144)
 
 ### TD-0029 Cross-tab refresh race can sign the user out
 
