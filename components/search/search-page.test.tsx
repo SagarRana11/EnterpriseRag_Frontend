@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SearchPage } from "./search-page";
 import { accessValue, memberMe, superAdminMe } from "@/lib/access/test-access";
+import { takeHandOff } from "@/lib/ui/handoff";
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 const session = {
   user: { role: "admin" } as { role: string },
@@ -14,8 +18,14 @@ vi.mock("@/components/auth/session-provider", () => ({ useSession: () => session
 const access = { value: accessValue(superAdminMe()) };
 vi.mock("@/components/access/access-provider", () => ({ useAccess: () => access.value }));
 
-// The selector has its own tests; here it stays on its default (All).
-vi.mock("@/components/access/department-scope", () => ({ DepartmentScopeSelect: () => null }));
+// The selector has its own tests; here it starts on All and one button narrows it.
+vi.mock("@/components/access/department-scope", () => ({
+  DepartmentScopeSelect: ({ onChange }: { onChange: (scope: string[]) => void }) => (
+    <button type="button" onClick={() => onChange(["loans"])}>
+      Pick loans
+    </button>
+  ),
+}));
 
 const DOC = "3f2b8c1e-1d2a-4c5b-9e7f-0a1b2c3d4e5f";
 const hit = (text: string, rerank: number | null, mmr: number | null) => ({
@@ -45,6 +55,7 @@ beforeEach(() => {
   access.value = accessValue(superAdminMe());
   session.user = { role: "admin" };
   session.authFetch.mockReset();
+  push.mockReset();
 });
 
 describe("AC-WEBSEARCH-04 roles", () => {
@@ -149,5 +160,23 @@ describe("AC-WEBSEARCH-05 empty, errors, recent", () => {
     fireEvent.click(recent);
     await waitFor(() => expect(session.authFetch).toHaveBeenCalledTimes(3));
     expect(body(2)).toEqual({ query: "first query", departments: "all" });
+  });
+});
+
+describe("Ask Assistant", () => {
+  it("hands the searched question and its departments to the Assistant", async () => {
+    session.authFetch.mockResolvedValue(
+      Response.json({ hits: [hit("A deviation is any approval.", 0.7, 1)], degraded: [] }),
+    );
+    render(<SearchPage />);
+    expect(screen.queryByRole("button", { name: "Ask Assistant" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Pick loans" }));
+    search("what is a deviation?");
+    const ask = await screen.findByRole("button", { name: "Ask Assistant" });
+    // Text typed after the search does not change what the shown results belong to.
+    fireEvent.change(query(), { target: { value: "something else" } });
+    fireEvent.click(ask);
+    expect(push).toHaveBeenCalledWith("/orchestration");
+    expect(takeHandOff("ask")).toEqual({ text: "what is a deviation?", scope: ["loans"] });
   });
 });

@@ -1,14 +1,18 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
-import auth from "@/components/auth/auth.module.css";
-import home from "@/components/auth/home.module.css";
 import { useAccess } from "@/components/access/access-provider";
-import { useSession } from "@/components/auth/session-provider";
+import { AccessPending } from "@/components/access/access-pending";
 import { DepartmentScopeSelect } from "@/components/access/department-scope";
+import { useSession } from "@/components/auth/session-provider";
+import { Composer } from "@/components/ui/composer";
+import { Icon } from "@/components/ui/icons";
+import ui from "@/components/ui/ui.module.css";
 import { isSuperAdmin } from "@/lib/access/ability";
 import { type DepartmentScope, scopeField } from "@/lib/access/tags";
+import { handOff, takeHandOff } from "@/lib/ui/handoff";
 
 import { ResultCard } from "./result-card";
 import styles from "./search.module.css";
@@ -50,6 +54,7 @@ async function errorText(resp: Response): Promise<string> {
 }
 
 export function SearchPage() {
+  const router = useRouter();
   const { authFetch } = useSession();
   const access = useAccess();
   const [form, setForm] = useState<Query>({ query: "", source: "", ids: "" });
@@ -60,20 +65,41 @@ export function SearchPage() {
   const [result, setResult] = useState<SearchResult | null>(null);
   const [elapsed, setElapsed] = useState<number | null>(null);
   const [recent, setRecent] = useState<Query[]>([]);
+  // The query and departments the shown results belong to.
+  const [ran, setRan] = useState<{ query: string; scope: DepartmentScope }>({
+    query: "",
+    scope: "all",
+  });
 
-  if (access.status === "loading") return <p role="status">Loading…</p>;
-  if (access.status === "error")
-    return <p role="alert">Could not load your permissions. Reload the page to try again.</p>;
+  // A search typed on Home or in the command menu runs as soon as the page opens.
+  const runRef = useRef<(q: Query) => Promise<void>>(undefined);
+  useEffect(() => {
+    runRef.current = run;
+  });
+  const ready = access.status === "ready";
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => {
+      const handed = takeHandOff("search");
+      if (!handed) return;
+      const q: Query = { query: handed.text, source: "", ids: "" };
+      setForm(q);
+      void runRef.current?.(q);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [ready]);
+
+  if (access.status !== "ready") return <AccessPending status={access.status} />;
   // Backend /retrieval/search is Super Admin only (require_admin).
   if (!isSuperAdmin(access.me)) {
     return (
-      <section className={home.panel}>
-        <p className={styles.muted}>Admins only.</p>
-      </section>
+      <div className={styles.page}>
+        <p className={ui.empty}>Admins only.</p>
+      </div>
     );
   }
 
-  async function run(q: Query) {
+  async function run(q: Query): Promise<void> {
     const query = q.query.trim();
     if (!query) return setError("Enter a query.");
     if (query.length > MAX_QUERY) return setError(`Query is longer than ${MAX_QUERY} characters.`);
@@ -99,6 +125,7 @@ export function SearchPage() {
         return;
       }
       setResult((await resp.json()) as SearchResult);
+      setRan({ query, scope });
       setRecent((r) =>
         [q, ...r.filter((x) => JSON.stringify(x) !== JSON.stringify(q))].slice(0, RECENT),
       );
@@ -109,80 +136,67 @@ export function SearchPage() {
     }
   }
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    void run(form);
-  }
-
   return (
-    <div className={styles.stack}>
-      <form className={`${home.panel} ${styles.form}`} onSubmit={submit}>
-        <label className={styles.field}>
-          <span>Query</span>
-          <textarea
-            aria-label="Query"
-            value={form.query}
-            rows={2}
-            maxLength={MAX_QUERY + 100}
-            placeholder="e.g. how many days of annual leave do employees get"
-            onChange={(e) => setForm({ ...form, query: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void run(form);
-              }
-            }}
-          />
-          <small className={styles.muted}>
-            {form.query.length}/{MAX_QUERY}
-          </small>
-        </label>
-        <DepartmentScopeSelect authFetch={authFetch} value={scope} onChange={setScope} allowAll />
-        <div className={styles.filters}>
-          <label className={styles.field}>
-            <span>Source</span>
+    <div className={styles.page}>
+      <div className={styles.form}>
+        <Composer
+          label="Query"
+          value={form.query}
+          onChange={(query) => setForm({ ...form, query })}
+          onSubmit={() => void run(form)}
+          placeholder="How many days of annual leave do employees get?"
+          submitLabel={busy ? "Searching…" : "Search"}
+          submitDisabled={busy}
+          maxLength={MAX_QUERY + 100}
+        >
+          <DepartmentScopeSelect authFetch={authFetch} value={scope} onChange={setScope} allowAll />
+          <label className={styles.source}>
+            <span className={ui.srOnly}>Source</span>
             <select
               aria-label="Source"
               value={form.source}
               onChange={(e) => setForm({ ...form, source: e.target.value as Source })}
             >
-              <option value="">Any</option>
-              <option value="upload">Upload</option>
+              <option value="">All sources</option>
+              <option value="upload">Uploads</option>
               <option value="gdrive">Google Drive</option>
             </select>
           </label>
-          <label className={`${styles.field} ${styles.grow}`}>
-            <span>Document ids (optional)</span>
+          {form.query.length > MAX_QUERY * 0.8 && (
+            <span className={ui.muted}>
+              {form.query.length}/{MAX_QUERY}
+            </span>
+          )}
+        </Composer>
+        <details className={styles.more} open={form.ids !== "" || undefined}>
+          <summary>
+            <Icon name="chevron" size={14} /> Limit to specific documents
+          </summary>
+          <label className={ui.field}>
+            Document ids (optional)
             <input
+              className={ui.input}
               aria-label="Document ids (optional)"
               value={form.ids}
-              placeholder="UUIDs, comma or space separated"
+              placeholder="Paste ids, separated by commas or spaces"
               onChange={(e) => setForm({ ...form, ids: e.target.value })}
             />
           </label>
-        </div>
-        <div className={styles.actions}>
-          <button type="submit" className={auth.button} disabled={busy}>
-            {busy ? "Searching…" : "Search"}
-          </button>
-          {elapsed != null && !busy && (
-            <span className={styles.muted}>{Math.round(elapsed)} ms</span>
-          )}
-        </div>
+        </details>
         {error && (
-          <p className={auth.error} role="alert">
+          <p className={ui.alert} role="alert">
             {error}
           </p>
         )}
-      </form>
+      </div>
 
       {recent.length > 0 && (
         <section className={styles.recent} aria-label="Recent queries">
+          <Icon name="clock" size={16} />
           {recent.map((q, i) => (
             <button
               key={i}
               type="button"
-              className={home.chip}
               disabled={busy}
               onClick={() => {
                 setForm(q);
@@ -196,21 +210,56 @@ export function SearchPage() {
       )}
 
       {result && result.degraded.length > 0 && (
-        <p className={styles.banner} role="status">
+        <p className={ui.notice} role="status">
           Skipped: {result.degraded.map((s) => STAGE[s] ?? s).join(", ")}. Results may be less
           precise.
         </p>
       )}
 
-      {result && result.hits.length === 0 && (
-        <section className={home.panel}>
-          <p className={styles.muted}>No matching chunks.</p>
-        </section>
+      {busy && (
+        <div className={styles.loading} aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className={ui.skeleton} style={{ height: "8.5rem" }} />
+          ))}
+        </div>
       )}
 
-      {result?.hits.map((hit, i) => (
-        <ResultCard key={`${hit.citation.document_id}-${i}`} hit={hit} rank={i + 1} />
-      ))}
+      {!busy && result && (
+        <section aria-label="Results" aria-live="polite">
+          {result.hits.length === 0 ? (
+            <div className={ui.empty}>
+              <strong>No matching chunks.</strong>
+              <span>Try fewer or different words, or search all sources.</span>
+            </div>
+          ) : (
+            <div className={ui.sectionHead}>
+              <p className={ui.muted}>
+                {result.hits.length === 1 ? "1 passage" : `${result.hits.length} passages`}
+                {elapsed != null && ` in ${Math.round(elapsed)} ms`}, best match first
+              </p>
+              <button
+                type="button"
+                className={`${ui.secondary} ${ui.small}`}
+                onClick={() => {
+                  handOff("ask", ran.query, ran.scope);
+                  router.push("/orchestration");
+                }}
+              >
+                <Icon name="ask" size={15} />
+                Ask Assistant
+              </button>
+            </div>
+          )}
+          {result.hits.map((hit, i) => (
+            <ResultCard
+              key={`${hit.citation.document_id}-${i}`}
+              hit={hit}
+              rank={i + 1}
+              query={ran.query}
+            />
+          ))}
+        </section>
+      )}
     </div>
   );
 }

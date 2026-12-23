@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 
-import home from "@/components/auth/home.module.css";
+import { FileGlyph } from "@/components/ui/file-glyph";
+import ui from "@/components/ui/ui.module.css";
+import { highlight } from "@/lib/search/highlight";
 
 import styles from "./search.module.css";
 import type { Citation, Hit } from "./types";
@@ -23,7 +25,7 @@ function clock(seconds: number): string {
 }
 
 // FR-WEBSEARCH-04: rank, text, citation, scores, exactly as the backend returned them.
-export function ResultCard({ hit, rank }: { hit: Hit; rank: number }) {
+export function ResultCard({ hit, rank, query }: { hit: Hit; rank: number; query: string }) {
   const [open, setOpen] = useState(false);
   const c = hit.citation;
   const long = hit.text.length > CLAMP;
@@ -38,33 +40,39 @@ export function ResultCard({ hit, rank }: { hit: Hit; rank: number }) {
   ].filter(Boolean);
 
   return (
-    <article className={home.panel} aria-label={`Result ${rank}`}>
-      <div className={styles.head}>
-        <span className={styles.rank}>#{rank}</span>
-        <span className={styles.title}>{c.title}</span>
-        <span className={styles.file}>{c.filename}</span>
+    <article className={styles.result} aria-label={`Result ${rank}`}>
+      <FileGlyph type={c.filename} />
+      <div>
+        <h3 className={styles.title}>{c.title}</h3>
+        <p className={styles.where}>
+          {c.filename !== c.title && <span className={styles.file}>{c.filename}</span>}
+          <span>{where.join(" · ")}</span>
+        </p>
+        <p className={styles.text}>
+          {highlight(text, query).map((s, i) =>
+            s.hit ? <mark key={i}>{s.text}</mark> : <span key={i}>{s.text}</span>,
+          )}
+        </p>
+        {long && (
+          <button type="button" className={ui.textButton} onClick={() => setOpen(!open)}>
+            {open ? "Show less" : "Show more"}
+          </button>
+        )}
+        <dl className={styles.scores}>
+          <div>
+            <dt>Rerank</dt>
+            <dd>{hit.scores.rerank == null ? "—" : hit.scores.rerank.toFixed(4)}</dd>
+          </div>
+          <div>
+            <dt>Fused</dt>
+            <dd>{hit.scores.rrf.toFixed(4)}</dd>
+          </div>
+          <div>
+            <dt>MMR rank</dt>
+            <dd>{hit.scores.mmr_rank ?? "—"}</dd>
+          </div>
+        </dl>
       </div>
-      <p className={styles.where}>{where.join(" · ")}</p>
-      <p className={styles.text}>{text}</p>
-      {long && (
-        <button type="button" className={styles.link} onClick={() => setOpen(!open)}>
-          {open ? "Show less" : "Show more"}
-        </button>
-      )}
-      <dl className={styles.scores}>
-        <div>
-          <dt>Fused</dt>
-          <dd>{hit.scores.rrf.toFixed(4)}</dd>
-        </div>
-        <div>
-          <dt>Rerank</dt>
-          <dd>{hit.scores.rerank == null ? "—" : hit.scores.rerank.toFixed(4)}</dd>
-        </div>
-        <div>
-          <dt>MMR rank</dt>
-          <dd>{hit.scores.mmr_rank ?? "—"}</dd>
-        </div>
-      </dl>
     </article>
   );
 }
