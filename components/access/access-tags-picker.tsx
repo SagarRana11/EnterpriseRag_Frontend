@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import ui from "@/components/ui/ui.module.css";
 import { allowedClassifications, canTagDepartment } from "@/lib/access/ability";
 import {
   type AccessTags,
@@ -19,10 +20,11 @@ interface Props {
   authFetch: (url: string, init?: RequestInit) => Promise<Response>;
   value: AccessTags;
   onChange: (tags: AccessTags) => void;
+  hint?: string;
 }
 
 // FR-WEBACC-01/02: departments and classification a new document is filed under.
-export function AccessTagsPicker({ authFetch, value, onChange }: Props) {
+export function AccessTagsPicker({ authFetch, value, onChange, hint }: Props) {
   const { me, ability } = useAccess();
   const [loaded, setLoaded] = useState<Department[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -69,10 +71,15 @@ export function AccessTagsPicker({ authFetch, value, onChange }: Props) {
   return (
     <fieldset className={styles.tags}>
       <legend className={styles.legend}>File under</legend>
-      {failed && <p role="alert">Could not load departments.</p>}
-      {!failed && departments === null && <p className={styles.muted}>Loading departments…</p>}
+      {hint && <p className={ui.muted}>{hint}</p>}
+      {failed && (
+        <p role="alert" className={ui.alert}>
+          Could not load departments.
+        </p>
+      )}
+      {!failed && departments === null && <p className={ui.muted}>Loading departments…</p>}
       {departments && departments.length === 0 && (
-        <p className={styles.muted}>No departments available.</p>
+        <p className={ui.muted}>No departments available.</p>
       )}
       {departments && departments.length > 0 && (
         <div className={styles.chips} role="group" aria-label="Departments">
@@ -88,22 +95,34 @@ export function AccessTagsPicker({ authFetch, value, onChange }: Props) {
           ))}
         </div>
       )}
-      <label className={styles.classification}>
-        Classification
-        <select
-          value={value.classification}
-          onChange={(e) => onChange({ ...value, classification: e.target.value as Classification })}
-        >
-          {options.map((c) => (
-            <option key={c} value={c}>
-              {c[0].toUpperCase() + c.slice(1)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className={styles.level}>
+        <label>
+          Classification
+          <select
+            value={value.classification}
+            onChange={(e) =>
+              onChange({ ...value, classification: e.target.value as Classification })
+            }
+          >
+            {options.map((c) => (
+              <option key={c} value={c}>
+                {c[0].toUpperCase() + c.slice(1)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className={ui.muted}>{READERS[value.classification]}</span>
+      </div>
       {departments && departments.length > 0 && value.departmentIds.length === 0 && (
-        <p className={styles.muted}>Choose at least one department.</p>
+        <p className={styles.needed}>Choose at least one department.</p>
       )}
     </fieldset>
   );
 }
+
+// Backend policy.csv (BR-ACC-01), in plain words.
+const READERS: Record<Classification, string> = {
+  public: "Every member of these departments can read it.",
+  internal: "Every member of these departments can read it.",
+  confidential: "Only department admins and Super Admins can read it.",
+};

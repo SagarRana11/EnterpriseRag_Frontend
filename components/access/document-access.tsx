@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { Icon } from "@/components/ui/icons";
+import ui from "@/components/ui/ui.module.css";
 import { canManageDocument } from "@/lib/access/ability";
 import type { AccessTags, Classification } from "@/lib/access/tags";
 import { tagsReady } from "@/lib/access/tags";
@@ -47,48 +50,56 @@ export function DocumentAccess(props: Props) {
     onSaved();
   };
 
-  if (!editing) {
-    return (
-      <span className={styles.access}>
+  return (
+    <span className={styles.access}>
+      <span className={styles.accessText}>
+        {classification === "confidential" && <Icon name="lock" size={14} />}
         <span>
           {label || "—"} · {classification}
         </span>
-        {canManageDocument(me, ability, departmentIds) && (
-          <button
-            type="button"
-            className={styles.edit}
-            aria-label={`Edit access of ${title}`}
-            onClick={() => {
-              setTags({ departmentIds, classification });
-              setEditing(true);
-            }}
-          >
-            Edit
-          </button>
-        )}
       </span>
-    );
-  }
-
-  return (
-    <div className={styles.editor} aria-label={`Access of ${title}`}>
-      <AccessTagsPicker authFetch={authFetch} value={tags} onChange={setTags} />
-      {state === "retry" && (
-        <p role="alert">Saved, but search is not updated yet. Save again to retry.</p>
-      )}
-      {state === "error" && <p role="alert">Could not change access.</p>}
-      <span className={styles.access}>
+      {canManageDocument(me, ability, departmentIds) && (
         <button
           type="button"
-          disabled={state === "saving" || !tagsReady(tags)}
-          onClick={() => void save()}
+          className={`${ui.ghost} ${ui.small}`}
+          aria-label={`Edit access of ${title}`}
+          onClick={() => {
+            setTags({ departmentIds, classification });
+            setState("idle");
+            setEditing(true);
+          }}
         >
-          {state === "retry" ? "Save again" : "Save"}
+          Edit
         </button>
-        <button type="button" onClick={() => setEditing(false)}>
-          Cancel
-        </button>
-      </span>
-    </div>
+      )}
+      {editing && (
+        <Dialog title={`Who can read ${title}`} onClose={() => setEditing(false)}>
+          <AccessTagsPicker authFetch={authFetch} value={tags} onChange={setTags} />
+          {state === "retry" && (
+            <p role="alert" className={ui.notice}>
+              Saved, but search is not updated yet. Save again to retry.
+            </p>
+          )}
+          {state === "error" && (
+            <p role="alert" className={ui.alert}>
+              Could not change access.
+            </p>
+          )}
+          <DialogActions>
+            <button type="button" className={ui.ghost} onClick={() => setEditing(false)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={ui.button}
+              disabled={state === "saving" || !tagsReady(tags)}
+              onClick={() => void save()}
+            >
+              {state === "retry" ? "Save again" : "Save"}
+            </button>
+          </DialogActions>
+        </Dialog>
+      )}
+    </span>
   );
 }

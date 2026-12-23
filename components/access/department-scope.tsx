@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { Icon } from "@/components/ui/icons";
+import ui from "@/components/ui/ui.module.css";
 import { type Department, type DepartmentScope } from "@/lib/access/tags";
 
 import styles from "./access.module.css";
@@ -11,10 +13,11 @@ interface Props {
   value: DepartmentScope;
   onChange: (scope: DepartmentScope) => void;
   allowAll: boolean;
+  up?: boolean; // opens above the control, for a box at the bottom of the page
 }
 
 // FR-WEBACC-04 (D-0133): multi-select of departments to search, with an "All" toggle.
-export function DepartmentScopeSelect({ authFetch, value, onChange, allowAll }: Props) {
+export function DepartmentScopeSelect({ authFetch, value, onChange, allowAll, up }: Props) {
   const [departments, setDepartments] = useState<Department[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -36,41 +39,78 @@ export function DepartmentScopeSelect({ authFetch, value, onChange, allowAll }: 
     };
   }, [authFetch]);
 
+  // A click elsewhere or Escape closes the list.
+  const root = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (e: Event) => {
+      const el = root.current;
+      if (!el?.open) return;
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !el.contains(e.target as Node))
+        el.open = false;
+    };
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", close);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", close);
+    };
+  }, []);
+
   const all = value === "all";
   const picked = all ? [] : value;
   const toggle = (id: string) =>
     onChange(picked.includes(id) ? picked.filter((d) => d !== id) : [...picked, id]);
 
+  const names = departments?.filter((d) => picked.includes(d.id)).map((d) => d.name) ?? [];
+  const summary = all
+    ? "All departments"
+    : picked.length === 0
+      ? "My departments"
+      : names.length > 2
+        ? `${picked.length} departments`
+        : names.join(", ");
+
   return (
-    <fieldset className={styles.tags}>
-      <legend className={styles.legend}>Departments</legend>
-      {failed && <p role="alert">Could not load departments.</p>}
-      <div className={styles.chips} role="group" aria-label="Departments to search">
-        {allowAll && (
-          <label className={styles.chip}>
-            <input type="checkbox" checked={all} onChange={() => onChange(all ? [] : "all")} />
-            All
-          </label>
+    <details ref={root} className={styles.scope} data-up={up || undefined}>
+      <summary>
+        <Icon name="departments" size={16} />
+        <span>{summary}</span>
+        <Icon name="chevron" size={13} />
+      </summary>
+      <fieldset className={styles.menu}>
+        <legend className={ui.srOnly}>Departments</legend>
+        {failed && (
+          <p role="alert" className={ui.alert}>
+            Could not load departments.
+          </p>
         )}
-        {departments?.map((d) => (
-          <label key={d.id} className={styles.chip}>
-            <input
-              type="checkbox"
-              disabled={all}
-              checked={all || picked.includes(d.id)}
-              onChange={() => toggle(d.id)}
-            />
-            {d.name}
-          </label>
-        ))}
-      </div>
-      {!all && picked.length === 0 && (
-        <p className={styles.muted}>
-          {allowAll
-            ? "None chosen: your own departments and Org-wide."
-            : "None chosen: every department you can search."}
-        </p>
-      )}
-    </fieldset>
+        <div className={styles.options} role="group" aria-label="Departments to search">
+          {allowAll && (
+            <label className={styles.option}>
+              <input type="checkbox" checked={all} onChange={() => onChange(all ? [] : "all")} />
+              All
+            </label>
+          )}
+          {departments?.map((d) => (
+            <label key={d.id} className={styles.option}>
+              <input
+                type="checkbox"
+                disabled={all}
+                checked={all || picked.includes(d.id)}
+                onChange={() => toggle(d.id)}
+              />
+              {d.name}
+            </label>
+          ))}
+        </div>
+        {!all && picked.length === 0 && (
+          <p className={styles.note}>
+            {allowAll
+              ? "None chosen: your own departments and Org-wide."
+              : "None chosen: every department you can search."}
+          </p>
+        )}
+      </fieldset>
+    </details>
   );
 }
