@@ -3,14 +3,17 @@
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
-import auth from "@/components/auth/auth.module.css";
-import home from "@/components/auth/home.module.css";
+import { useAccess } from "@/components/access/access-provider";
+import { AccessPending } from "@/components/access/access-pending";
 import { AccessTagsPicker } from "@/components/access/access-tags-picker";
 import { DocumentAccess } from "@/components/access/document-access";
-import { useAccess } from "@/components/access/access-provider";
 import { useSession } from "@/components/auth/session-provider";
+import { FileGlyph } from "@/components/ui/file-glyph";
+import { Icon } from "@/components/ui/icons";
+import ui from "@/components/ui/ui.module.css";
 import { isSuperAdmin } from "@/lib/access/ability";
-import { type AccessTags, type Classification, EMPTY_TAGS, tagsReady } from "@/lib/access/tags";
+import { type AccessTags, EMPTY_TAGS, tagsReady } from "@/lib/access/tags";
+import { ago, type DocumentRow, documentTone } from "@/lib/documents";
 import { folderId } from "@/lib/drive/folder-id";
 
 import { DrivePicker } from "./drive-picker";
@@ -28,43 +31,9 @@ interface Folder {
   name: string;
   last_synced_at: string | null;
 }
-interface DocumentRow {
-  id: string;
-  title: string;
-  source: string;
-  active_version_id: string | null;
-  latest_version: { id: string; status: string; mime_type: string; size_bytes: number } | null;
-  updated_at: string;
-  // Backend DocumentOut (spec 013 FR-ACC-07).
-  department_ids?: string[];
-  classification?: Classification;
-}
 type Notice = { kind: "ok" | "error"; text: string } | null;
 
 const POLL_MS = 5000;
-
-const STATUS_TONE: Record<string, string> = {
-  ready: "ok",
-  failed: "bad",
-  quarantined: "bad",
-};
-
-function fileIcon(mime = ""): string {
-  if (mime === "application/pdf") return "📕";
-  if (mime.includes("spreadsheet") || mime === "text/csv") return "📊";
-  if (mime.includes("presentation")) return "📽️";
-  if (mime.includes("word")) return "📘";
-  if (mime === "text/html") return "🌐";
-  return "📄";
-}
-
-function ago(iso: string): string {
-  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return new Date(iso).toLocaleDateString();
-}
 
 async function detail(resp: Response, fallback: string): Promise<string> {
   try {
@@ -162,14 +131,12 @@ export function DriveAdmin() {
     };
   }, [isAdmin, loadConnection, loadDocuments]);
 
-  if (access.status === "loading") return <p role="status">Loading…</p>;
-  if (access.status === "error")
-    return <p role="alert">Could not load your permissions. Reload the page to try again.</p>;
+  if (access.status !== "ready") return <AccessPending status={access.status} />;
   if (!isAdmin) {
     return (
-      <section className={home.panel}>
-        <p>Admins only.</p>
-      </section>
+      <div className={styles.page}>
+        <p className={ui.empty}>Admins only.</p>
+      </div>
     );
   }
 
@@ -289,116 +256,116 @@ export function DriveAdmin() {
     });
 
   return (
-    <div className={styles.stack}>
+    <div className={styles.page}>
       {notice && (
         <p
           role={notice.kind === "error" ? "alert" : "status"}
-          className={notice.kind === "error" ? auth.error : styles.ok}
+          className={notice.kind === "error" ? ui.alert : ui.success}
         >
           {notice.text}
         </p>
       )}
 
-      <section className={home.panel} aria-label="Connection">
-        <h2 className={styles.title}>Connection</h2>
+      <section className={ui.panel} aria-label="Connection">
         {!configured ? (
-          <p className={styles.muted}>Drive connector not configured on the server.</p>
+          <p className={ui.muted}>Drive connector not configured on the server.</p>
         ) : loadFailed ? (
-          <p className={styles.muted}>Connection status unavailable.</p>
+          <p className={ui.muted}>Connection status unavailable.</p>
         ) : connection ? (
-          <div className={styles.row}>
-            <div className={styles.account}>
-              <span className={styles.avatar} aria-hidden>
-                {connection.account_email[0]?.toUpperCase()}
+          <div className={styles.connection}>
+            <span className={styles.avatar} aria-hidden>
+              {connection.account_email[0]?.toUpperCase()}
+            </span>
+            <div className={styles.who}>
+              <strong>{connection.account_email}</strong>
+              <span className={ui.muted}>
+                {connection.status === "active"
+                  ? "Connected. Listed folders stay in sync."
+                  : "Access was revoked. Reconnect to resume syncing."}
               </span>
-              <div>
-                <strong>{connection.account_email}</strong>
-                <div className={styles.muted}>
-                  <span
-                    className={`${styles.dot} ${connection.status === "active" ? styles.dotOk : styles.dotBad}`}
-                  />{" "}
-                  {connection.status === "active"
-                    ? "Connected"
-                    : "Access was revoked. Reconnect to resume syncing."}
-                </div>
-              </div>
             </div>
-            <div className={styles.actions}>
-              {connection.status === "revoked" && (
-                <button
-                  className={auth.button}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void connect()}
-                >
-                  Reconnect
-                </button>
-              )}
+            {connection.status === "revoked" && (
               <button
-                className={auth.secondary}
+                className={ui.button}
                 type="button"
                 disabled={busy}
-                onClick={() => void disconnect()}
+                onClick={() => void connect()}
               >
-                Disconnect
+                Reconnect
               </button>
-            </div>
+            )}
+            <button
+              className={ui.ghost}
+              type="button"
+              disabled={busy}
+              onClick={() => void disconnect()}
+            >
+              Disconnect
+            </button>
           </div>
         ) : (
-          <button
-            className={auth.button}
-            type="button"
-            disabled={busy}
-            onClick={() => void connect()}
-          >
-            Connect Google Drive
-          </button>
+          <div className={styles.connection}>
+            <div className={styles.who}>
+              <strong>No account connected</strong>
+              <span className={ui.muted}>
+                Connect one to import files and keep folders in sync.
+              </span>
+            </div>
+            <button
+              className={ui.button}
+              type="button"
+              disabled={busy}
+              onClick={() => void connect()}
+            >
+              Connect Google Drive
+            </button>
+          </div>
         )}
       </section>
 
       {connection && (
-        <section className={home.panel} aria-label="Folders">
-          <div className={styles.row}>
-            <h2 className={styles.title}>Folders</h2>
+        <AccessTagsPicker
+          authFetch={authFetch}
+          value={tags}
+          onChange={setTags}
+          hint="Applies to folders you add and files you import below."
+        />
+      )}
+
+      {connection && (
+        <section aria-label="Folders">
+          <div className={ui.sectionHead}>
+            <h2>
+              Synced folders<span className={ui.count}>{folders.length || ""}</span>
+            </h2>
             <button
-              className={auth.button}
+              className={ui.secondary}
               type="button"
               disabled={busy || !folders.length}
               onClick={() => void sync()}
             >
+              <Icon name="sync" size={16} />
               Sync now
             </button>
           </div>
-          <AccessTagsPicker authFetch={authFetch} value={tags} onChange={setTags} />
-          <form className={styles.add} onSubmit={addFolder}>
-            <label className={auth.field}>
-              Folder ID or URL
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="https://drive.google.com/drive/folders/…"
-              />
-            </label>
-            <button className={auth.secondary} type="submit" disabled={busy || !tagsReady(tags)}>
-              Add folder
-            </button>
-          </form>
           {folders.length === 0 ? (
-            <p className={styles.muted}>No folders yet.</p>
+            <p className={ui.muted}>
+              No folders yet. Add one by link, or open it under Browse Drive.
+            </p>
           ) : (
-            <ul className={styles.list}>
+            <ul className={styles.folders}>
               {folders.map((f) => (
-                <li key={f.id} className={styles.item}>
-                  <span>
-                    <strong>{f.name}</strong> <code className={styles.muted}>{f.folder_id}</code>{" "}
-                    <span className={styles.muted}>
-                      {f.last_synced_at
-                        ? `synced ${new Date(f.last_synced_at).toLocaleString()}`
-                        : "never synced"}
-                    </span>
+                <li key={f.id}>
+                  <Icon name="drive" />
+                  <span className={styles.folderName}>
+                    <strong>{f.name}</strong>
+                    <code>{f.folder_id}</code>
+                  </span>
+                  <span className={ui.muted}>
+                    {f.last_synced_at ? `Synced ${ago(f.last_synced_at)}` : "Never synced"}
                   </span>
                   <button
-                    className={auth.secondary}
+                    className={`${ui.ghost} ${ui.small}`}
                     type="button"
                     disabled={busy}
                     onClick={() => void removeFolder(f.id)}
@@ -409,17 +376,40 @@ export function DriveAdmin() {
               ))}
             </ul>
           )}
+          <form className={styles.add} onSubmit={addFolder}>
+            <label className={ui.field}>
+              Folder ID or URL
+              <input
+                className={ui.input}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="https://drive.google.com/drive/folders/…"
+              />
+            </label>
+            <button className={ui.secondary} type="submit" disabled={busy || !tagsReady(tags)}>
+              Add folder
+            </button>
+          </form>
         </section>
       )}
 
-      <section className={home.panel} aria-label="Documents">
-        <div className={styles.row}>
-          <h2 className={styles.title}>
-            Documents <span className={styles.count}>{documents.length}</span>
+      {connection?.status === "active" && (
+        <DrivePicker
+          authFetch={authFetch}
+          notify={(kind, text) => setNotice({ kind, text })}
+          onAddFolder={registerFolder}
+          tags={tags}
+        />
+      )}
+
+      <section aria-label="Documents">
+        <div className={ui.sectionHead}>
+          <h2>
+            Documents<span className={ui.count}>{documents.length || ""}</span>
           </h2>
         </div>
         {documents.length === 0 ? (
-          <p className={styles.empty}>No documents yet. Import files from Drive below.</p>
+          <p className={ui.empty}>No documents yet. Import files from Drive or upload them.</p>
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
@@ -435,13 +425,13 @@ export function DriveAdmin() {
               </thead>
               <tbody>
                 {documents.map((d) => {
-                  const status = d.latest_version?.status ?? "—";
+                  const status = d.latest_version?.status;
                   const ready = status === "ready";
                   return (
                     <tr key={d.id}>
                       <td>
                         <span className={styles.docName}>
-                          <span aria-hidden>{fileIcon(d.latest_version?.mime_type)}</span>
+                          <FileGlyph type={d.latest_version?.mime_type ?? ""} />
                           {ready ? (
                             <button
                               type="button"
@@ -455,17 +445,16 @@ export function DriveAdmin() {
                           )}
                         </span>
                       </td>
-                      <td>
-                        <span className={styles.source}>{d.source}</span>
-                      </td>
+                      <td>{d.source === "gdrive" ? "Google Drive" : "Upload"}</td>
                       <td>
                         <span
-                          className={`${styles.status} ${styles[STATUS_TONE[status] ?? "busy"]}`}
+                          className={`${ui.status} ${styles.status}`}
+                          data-tone={documentTone(status)}
                         >
-                          {status}
+                          {status ?? "waiting"}
                         </span>
                       </td>
-                      <td>
+                      <td className={styles.access}>
                         {d.department_ids && d.classification && (
                           <DocumentAccess
                             authFetch={authFetch}
@@ -477,12 +466,12 @@ export function DriveAdmin() {
                           />
                         )}
                       </td>
-                      <td className={styles.muted}>{d.updated_at ? ago(d.updated_at) : ""}</td>
+                      <td className={styles.time}>{d.updated_at ? ago(d.updated_at) : ""}</td>
                       <td className={styles.right}>
                         {ready && (
                           <button
                             type="button"
-                            className={styles.openBtn}
+                            className={`${ui.ghost} ${ui.small}`}
                             aria-label={`Open ${d.title}`}
                             disabled={opening === d.id}
                             onClick={() => openDocument(d)}
@@ -499,15 +488,6 @@ export function DriveAdmin() {
           </div>
         )}
       </section>
-
-      {connection?.status === "active" && (
-        <DrivePicker
-          authFetch={authFetch}
-          notify={(kind, text) => setNotice({ kind, text })}
-          onAddFolder={registerFolder}
-          tags={tags}
-        />
-      )}
 
       {viewing && <FileViewer file={viewing} onClose={() => setViewing(null)} />}
     </div>

@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import auth from "@/components/auth/auth.module.css";
-import home from "@/components/auth/home.module.css";
+import { FileGlyph } from "@/components/ui/file-glyph";
+import { Icon } from "@/components/ui/icons";
+import ui from "@/components/ui/ui.module.css";
 import { type AccessTags, tagsReady } from "@/lib/access/tags";
 
 import styles from "./drive.module.css";
@@ -31,15 +32,14 @@ function sizeLabel(bytes: number | null): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function icon(item: DriveItem): string {
-  if (item.is_folder) return "📁";
-  const m = item.mime_type;
-  if (m === "application/pdf") return "📕";
-  if (m.includes("spreadsheet") || m.includes("excel") || m === "text/csv") return "📊";
-  if (m.includes("presentation") || m.includes("powerpoint")) return "📽️";
-  if (m.startsWith("image/")) return "🖼️";
-  if (m.includes("document") || m.includes("word") || m.startsWith("text/")) return "📄";
-  return "📎";
+function ItemIcon({ item }: { item: DriveItem }) {
+  return item.is_folder ? (
+    <span className={styles.folder}>
+      <Icon name="drive" size={26} />
+    </span>
+  ) : (
+    <FileGlyph type={item.mime_type} />
+  );
 }
 
 // D-0060: Finder-style browser for the connected Drive; pick files to import.
@@ -132,7 +132,7 @@ export function DrivePicker({
       if (resp.ok) {
         notify(
           "ok",
-          `Import of ${picked.size} file(s) queued. Documents appear above as they are processed.`,
+          `Import of ${picked.size} file(s) queued. Documents appear below as they are processed.`,
         );
         setPicked(new Map());
       } else {
@@ -149,11 +149,11 @@ export function DrivePicker({
     .sort((a, b) => Number(b.is_folder) - Number(a.is_folder) || a.name.localeCompare(b.name));
 
   return (
-    <section className={home.panel} aria-label="Browse Drive">
-      <div className={styles.row}>
-        <h2 className={styles.title}>Browse Drive</h2>
+    <section aria-label="Browse Drive">
+      <div className={ui.sectionHead}>
+        <h2>Browse Drive</h2>
         <button
-          className={auth.button}
+          className={ui.button}
           type="button"
           disabled={importing || picked.size === 0 || !tagsReady(tags)}
           onClick={() => void importPicked()}
@@ -167,27 +167,27 @@ export function DrivePicker({
           <div className={styles.navBtns}>
             <button
               type="button"
-              className={styles.iconBtn}
+              className={ui.iconButton}
               aria-label="Back"
               disabled={path.length < 2}
               onClick={back}
             >
-              ‹
+              <Icon name="back" />
             </button>
             <button
               type="button"
-              className={styles.iconBtn}
+              className={ui.iconButton}
               aria-label="Forward"
               disabled={forward.length === 0}
               onClick={ahead}
             >
-              ›
+              <Icon name="chevron" />
             </button>
           </div>
           <nav aria-label="Drive path" className={styles.crumbs}>
             {path.map((c, i) => (
               <span key={`${c.id}-${i}`}>
-                {i > 0 && <span className={styles.muted}> › </span>}
+                {i > 0 && <span className={ui.muted}> › </span>}
                 {i === path.length - 1 ? (
                   <strong>{c.name}</strong>
                 ) : (
@@ -199,37 +199,37 @@ export function DrivePicker({
             ))}
           </nav>
           <input
-            className={styles.search}
+            className={`${ui.input} ${styles.filter}`}
             type="search"
             aria-label="Filter this folder"
-            placeholder="Filter…"
+            placeholder="Filter this folder"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           <div className={styles.navBtns} role="group" aria-label="View">
             <button
               type="button"
-              className={view === "grid" ? `${styles.iconBtn} ${styles.on}` : styles.iconBtn}
+              className={ui.iconButton}
               aria-pressed={view === "grid"}
               aria-label="Icon view"
               onClick={() => setView("grid")}
             >
-              ▦
+              <Icon name="grid" />
             </button>
             <button
               type="button"
-              className={view === "list" ? `${styles.iconBtn} ${styles.on}` : styles.iconBtn}
+              className={ui.iconButton}
               aria-pressed={view === "list"}
               aria-label="List view"
               onClick={() => setView("list")}
             >
-              ☰
+              <Icon name="list" />
             </button>
           </div>
           {onAddFolder && current.id !== "root" && (
             <button
               type="button"
-              className={auth.secondary}
+              className={`${ui.secondary} ${ui.small}`}
               disabled={!tagsReady(tags)}
               onClick={() => onAddFolder(current.id)}
             >
@@ -240,11 +240,11 @@ export function DrivePicker({
 
         <div className={styles.pane}>
           {loading ? (
-            <p className={styles.muted}>Loading…</p>
+            <p className={ui.muted}>Loading…</p>
           ) : failed ? (
-            <p className={styles.muted}>Could not load this folder.</p>
+            <p className={ui.muted}>Could not load this folder.</p>
           ) : shown.length === 0 ? (
-            <p className={styles.muted}>{q ? "No matches." : "This folder is empty."}</p>
+            <p className={ui.muted}>{q ? "No matches." : "This folder is empty."}</p>
           ) : (
             <ul className={view === "grid" ? styles.grid : styles.rows}>
               {shown.map((item) => {
@@ -263,9 +263,7 @@ export function DrivePicker({
                         onClick={() => open(item)}
                         title={item.name}
                       >
-                        <span className={styles.icon} aria-hidden>
-                          {icon(item)}
-                        </span>
+                        <ItemIcon item={item} />
                         <span className={styles.name}>{item.name}</span>
                       </button>
                     ) : (
@@ -280,9 +278,7 @@ export function DrivePicker({
                           checked={selected}
                           onChange={() => toggle(item)}
                         />
-                        <span className={styles.icon} aria-hidden>
-                          {icon(item)}
-                        </span>
+                        <ItemIcon item={item} />
                         <span className={styles.name}>{item.name}</span>
                         <span className={styles.meta}>
                           {item.supported ? sizeLabel(item.size) : "unsupported"}
@@ -296,9 +292,7 @@ export function DrivePicker({
           )}
         </div>
       </div>
-      {picked.size >= MAX_PICK && (
-        <p className={styles.muted}>Up to {MAX_PICK} files per import.</p>
-      )}
+      {picked.size >= MAX_PICK && <p className={ui.muted}>Up to {MAX_PICK} files per import.</p>}
     </section>
   );
 }

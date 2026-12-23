@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 
+import { Icon } from "@/components/ui/icons";
+import ui from "@/components/ui/ui.module.css";
+
 import styles from "./viewer.module.css";
 
 export interface ViewerFile {
@@ -120,11 +123,11 @@ export function FileViewer({ file, onClose }: { file: ViewerFile; onClose: () =>
         <header className={styles.bar}>
           <strong className={styles.title}>{file.title}</strong>
           <div className={styles.barActions}>
-            <button type="button" className={styles.ghost} onClick={download}>
+            <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={download}>
               Download
             </button>
-            <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
-              ✕
+            <button type="button" className={ui.iconButton} aria-label="Close" onClick={onClose}>
+              <Icon name="close" />
             </button>
           </div>
         </header>
@@ -158,7 +161,7 @@ export function FileViewer({ file, onClose }: { file: ViewerFile; onClose: () =>
           {view.kind === "none" && (
             <div className={styles.center}>
               <p>No preview for this file type.</p>
-              <button type="button" className={styles.ghost} onClick={download}>
+              <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={download}>
                 Download instead
               </button>
             </div>
