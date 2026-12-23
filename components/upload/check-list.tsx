@@ -1,3 +1,5 @@
+import { Icon, type IconName } from "@/components/ui/icons";
+
 import styles from "./upload.module.css";
 
 export type CheckResult = {
@@ -13,12 +15,12 @@ const LABEL: Record<CheckResult["name"], string> = {
   pii: "PII",
 };
 
-const RESULT: Record<CheckResult["result"], { text: string; icon: string; tone: string }> = {
-  passed: { text: "passed", icon: "✓", tone: styles.good },
-  issue_found: { text: "issue found", icon: "⚠", tone: styles.warn },
-  failed: { text: "failed", icon: "✕", tone: styles.bad },
-  not_run: { text: "not run", icon: "–", tone: styles.dim },
-  pending: { text: "pending", icon: "…", tone: styles.dim },
+const RESULT: Record<CheckResult["result"], { text: string; icon: IconName; tone: string }> = {
+  passed: { text: "passed", icon: "check", tone: styles.good },
+  issue_found: { text: "issue found", icon: "alert", tone: styles.warn },
+  failed: { text: "failed", icon: "close", tone: styles.bad },
+  not_run: { text: "not run", icon: "minus", tone: styles.dim },
+  pending: { text: "pending", icon: "clock", tone: styles.dim },
 };
 
 // BR-WEBUPLOAD-02: shows exactly what the backend reports (FR-ING-17), no inference.
@@ -29,8 +31,8 @@ export function CheckList({ checks }: { checks: CheckResult[] }) {
         const r = RESULT[c.result] ?? RESULT.pending;
         return (
           <li key={c.name} className={styles.check}>
-            <span className={`${styles.icon} ${r.tone}`} aria-hidden>
-              {r.icon}
+            <span className={`${styles.icon} ${r.tone}`}>
+              <Icon name={r.icon} size={15} />
             </span>
             <span className={styles.label}>{LABEL[c.name] ?? c.name}</span>
             <span className={r.tone}>{r.text}</span>

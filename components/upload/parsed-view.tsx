@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import ui from "@/components/ui/ui.module.css";
+
 import { MermaidText } from "./mermaid-text";
 import { TableView } from "./table-view";
 import styles from "./upload.module.css";
@@ -36,8 +38,8 @@ export function ParsedView({
   return (
     <div className={styles.parsed}>
       <div className={styles.head}>
-        <span className={styles.muted}>{`${pages}, ${count}`}</span>
-        <button type="button" className={styles.link} onClick={() => setRaw((r) => !r)}>
+        <span className={ui.muted}>{`${pages}, ${count}`}</span>
+        <button type="button" className={ui.textButton} onClick={() => setRaw((r) => !r)}>
           {raw ? "Show elements" : "Show raw JSON"}
         </button>
       </div>
@@ -62,7 +64,7 @@ export function ParsedView({
         </ol>
       )}
       {!raw && hidden > 0 && (
-        <button type="button" className={styles.link} onClick={() => setShown((n) => n + PAGE)}>
+        <button type="button" className={ui.textButton} onClick={() => setShown((n) => n + PAGE)}>
           {`Show ${Math.min(PAGE, hidden)} more (${hidden} hidden)`}
         </button>
       )}

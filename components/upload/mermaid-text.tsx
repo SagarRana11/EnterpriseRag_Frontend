@@ -27,7 +27,7 @@ export function splitMermaid(text: string): Part[] {
 let ready: Promise<typeof import("mermaid").default> | null = null;
 function loadMermaid() {
   ready ??= import("mermaid").then(({ default: mermaid }) => {
-    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "dark" });
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "neutral" });
     return mermaid;
   });
   return ready;

@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 import { useSession } from "@/components/auth/session-provider";
+import { Icon } from "@/components/ui/icons";
 import {
   CHUNK_TOKENS,
   groupIndexed,
@@ -54,7 +55,7 @@ function Stage({
   children: ReactNode;
 }) {
   return (
-    <li className={`${styles.stage} ${open ? styles.open : ""}`}>
+    <li className={styles.stage}>
       <div className={styles.rail} aria-hidden>
         <span className={`${styles.dot} ${styles[tone]}`}>{index}</span>
         {!last && <span className={styles.line} />}
@@ -63,8 +64,8 @@ function Stage({
         <button type="button" className={styles.stageHead} aria-expanded={open} onClick={onToggle}>
           <span className={styles.stageTitle}>{title}</span>
           <span className={`${styles.badge} ${styles[tone]}`}>{status}</span>
-          <span className={styles.chevron} aria-hidden>
-            ▸
+          <span className={styles.chevron}>
+            <Icon name="chevron" size={15} />
           </span>
         </button>
         {open && <div className={styles.stageContent}>{children}</div>}
@@ -168,7 +169,7 @@ export function PipelineWorkspace({
         </Stage>
         <Stage
           index={2}
-          title="Security & quality checks"
+          title="Security and quality checks"
           status={ct.text}
           tone={ct.tone}
           open={open.has("checks")}
@@ -178,7 +179,7 @@ export function PipelineWorkspace({
         </Stage>
         <Stage
           index={3}
-          title="parsed.json"
+          title="Parsed content"
           status={`${parsed.page_count} pages · ${parsed.elements.length} elements`}
           tone="ok"
           open={open.has("parsed")}
@@ -209,8 +210,8 @@ export function PipelineWorkspace({
                   aria-expanded={openGroups.has(i)}
                   onClick={() => toggleGroup(i)}
                 >
-                  <span className={styles.chevron} aria-hidden>
-                    ▸
+                  <span className={styles.chevron}>
+                    <Icon name="chevron" size={15} />
                   </span>
                   <span className={styles.groupTitle}>
                     {g.section.length ? g.section.join(" › ") : "(no section)"}

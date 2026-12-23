@@ -319,6 +319,29 @@ describe("AC-WEBUPLOAD-06 earlier uploads", () => {
     await waitFor(() => expect(screen.getByLabelText("new.docx").textContent).toContain("Done"));
     expect(session.authFetch.mock.calls.some(([u]) => u === `/api/documents/${OLD}`)).toBe(false);
   });
+
+  it("shows only documents in the departments ticked under File under", async () => {
+    const OTHER = "22222222-2222-4222-8222-222222222222";
+    session.authFetch.mockImplementation((url) => {
+      if (url === "/api/documents")
+        return Promise.resolve(
+          Response.json([
+            {
+              ...stored(OTHER, "risk.pdf", "2026-12-10T10:00:00Z", "passed"),
+              department_ids: ["risk"],
+            },
+            {
+              ...stored(DOC, "fin.docx", "2026-12-12T10:00:00Z", "passed"),
+              department_ids: ["fin"],
+            },
+          ]),
+        );
+      return Promise.resolve(detail(all("passed")));
+    });
+    render(<UploadReport pollMs={5} />);
+    await screen.findByLabelText("fin.docx");
+    expect(screen.queryByLabelText("risk.pdf")).toBeNull();
+  });
 });
 
 describe("AC-WEBACC-01 departments required", () => {
@@ -331,5 +354,65 @@ describe("AC-WEBACC-01 departments required", () => {
     });
     expect(screen.getByText("Choose at least one department first.")).toBeTruthy();
     expect(session.authFetch.mock.calls.filter(([, i]) => i?.method === "POST")).toHaveLength(0);
+  });
+});
+
+describe("FR-WEBUPLOAD-09 delete", () => {
+  const list = [
+    {
+      id: DOC,
+      created_at: "2026-12-12T10:00:00Z",
+      department_ids: ["fin"],
+      latest_version: { id: "v", filename: "old.pdf", size_bytes: 2048, checks: all("passed") },
+    },
+  ];
+  const reply = (deleted: Response | Error) =>
+    session.authFetch.mockImplementation((_u, init) => {
+      if (init?.method !== "DELETE") return Promise.resolve(Response.json(list));
+      return deleted instanceof Error ? Promise.reject(deleted) : Promise.resolve(deleted);
+    });
+  const deletes = () => session.authFetch.mock.calls.filter(([, i]) => i?.method === "DELETE");
+  const open = async () =>
+    fireEvent.click(await screen.findByRole("button", { name: "Delete old.pdf" }));
+  const confirm = () => fireEvent.click(screen.getByRole("button", { name: "Delete document" }));
+
+  it("asks first, then deletes and removes the row", async () => {
+    reply(new Response(null, { status: 204 }));
+    render(<UploadReport />);
+    await open();
+    expect(deletes()).toHaveLength(0);
+    confirm();
+    expect(await screen.findByText("old.pdf deleted.")).toBeTruthy();
+    expect(deletes()[0][0]).toBe(`/api/documents/${DOC}`);
+    expect(screen.queryByLabelText("old.pdf")).toBeNull();
+  });
+
+  it("cancel keeps the document", async () => {
+    reply(new Response(null, { status: 204 }));
+    render(<UploadReport />);
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(deletes()).toHaveLength(0);
+    expect(screen.getByLabelText("old.pdf")).toBeTruthy();
+  });
+
+  it.each([
+    [new Response(null, { status: 403 }), /not allowed to delete/],
+    [new TypeError("offline"), /Could not reach the server/],
+  ])("a failed delete says why and keeps the row", async (result, message) => {
+    reply(result);
+    render(<UploadReport />);
+    await open();
+    confirm();
+    expect((await screen.findByRole("alert")).textContent).toMatch(message);
+    expect(screen.getByLabelText("old.pdf")).toBeTruthy();
+  });
+
+  it("a contributor sees no delete button", async () => {
+    access.value = accessValue(memberMe({ fin: "contributor" }));
+    reply(new Response(null, { status: 204 }));
+    render(<UploadReport />);
+    await screen.findByLabelText("old.pdf");
+    expect(screen.queryByRole("button", { name: "Delete old.pdf" })).toBeNull();
   });
 });

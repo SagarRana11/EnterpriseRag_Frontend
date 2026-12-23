@@ -49,6 +49,7 @@ Actions on findings (quarantine decision, delete, retry, download), new versions
 ### 2026-12-12: earlier uploads (D-0068)
 
 - FR-WEBUPLOAD-08: when `/upload` opens, it loads `GET /api/documents` and shows a card per document (latest version: filename, size, checks, "View parsed output"), newest first, below any upload already started; cards whose checks are still pending keep polling (FR-WEBUPLOAD-05). Supersedes the "page session only" part of FR-WEBUPLOAD-06 for uploaded documents.
+- FR-WEBUPLOAD-09 (owner instruction 2026-12-24): each stored document has a Delete button for people who may manage it (Super Admin, or Dept Admin of all its departments). A dialog confirms, then `DELETE /api/documents/{id}` (proxy with UUID guard, backend BR-ING-04, soft delete) removes the card; an error keeps it and says why.
 - AC-WEBUPLOAD-06: earlier uploads appear newest first after a reload; only pending ones are polled.
 
 ## Status

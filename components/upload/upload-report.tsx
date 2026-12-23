@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import auth from "@/components/auth/auth.module.css";
-import home from "@/components/auth/home.module.css";
-import { AccessTagsPicker } from "@/components/access/access-tags-picker";
 import { useAccess } from "@/components/access/access-provider";
+import { AccessPending } from "@/components/access/access-pending";
+import { AccessTagsPicker } from "@/components/access/access-tags-picker";
 import { useSession } from "@/components/auth/session-provider";
-import { canUploadAnywhere } from "@/lib/access/ability";
+import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { FileGlyph } from "@/components/ui/file-glyph";
+import { Icon } from "@/components/ui/icons";
+import ui from "@/components/ui/ui.module.css";
+import { canManageDocument, canUploadAnywhere } from "@/lib/access/ability";
 import { type AccessTags, EMPTY_TAGS, tagsReady } from "@/lib/access/tags";
 import { precheck } from "@/lib/upload/precheck";
 
@@ -27,11 +30,13 @@ type Card = {
   versionId?: string;
   parsed?: ParsedDocument;
   parsedState?: "loading" | "error";
+  departmentIds?: string[];
 };
 
 type StoredDocument = {
   id: string;
   created_at: string;
+  department_ids: string[];
   latest_version: {
     id: string;
     filename: string;
@@ -59,6 +64,15 @@ async function errorText(resp: Response): Promise<string> {
   return `Upload failed (${resp.status})`;
 }
 
+// A finished report can still hold a failed or flagged check, so "Done" alone is not green.
+function tone(card: Card): string {
+  if (card.state === "uploading" || card.state === "processing") return "busy";
+  if (card.state === "error") return "bad";
+  if (card.state === "timeout") return "warn";
+  if (card.checks?.some((c) => c.result === "failed")) return "bad";
+  return card.checks?.some((c) => c.result === "issue_found") ? "warn" : "ok";
+}
+
 const STATE_TEXT: Record<Card["state"], string> = {
   uploading: "Uploading…",
   processing: "Processing…",
@@ -81,6 +95,11 @@ export function UploadReport({
   const [cards, setCards] = useState<Card[]>([]);
   const [tags, setTags] = useState<AccessTags>(EMPTY_TAGS);
   const ready = tagsReady(tags);
+  const [over, setOver] = useState(false);
+  const [removing, setRemoving] = useState<Card | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const [removed, setRemoved] = useState<string | null>(null);
   const nextKey = useRef(0);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const alive = useRef(true);
@@ -171,7 +190,7 @@ export function UploadReport({
         update(key, { state: "error", error: "Upload failed (network)" });
         return;
       }
-      update(key, { state: "processing" });
+      update(key, { state: "processing", documentId });
       void track(key, documentId);
     },
     [authFetch, track, update],
@@ -191,6 +210,36 @@ export function UploadReport({
       update(card.key, { parsed: (await resp.json()) as ParsedDocument, parsedState: undefined });
     } catch {
       update(card.key, { parsedState: "error" });
+    }
+  };
+
+  const askRemove = (card: Card) => {
+    setRemoved(null);
+    setRemoveError(null);
+    setRemoving(card);
+  };
+
+  // FR-WEBUPLOAD-09: the backend decides; 404 means someone already deleted it.
+  const remove = async (card: Card) => {
+    setDeleting(true);
+    setRemoveError(null);
+    try {
+      const resp = await authFetch(`/api/documents/${card.documentId}`, { method: "DELETE" });
+      if (!resp.ok && resp.status !== 404) {
+        setRemoveError(
+          resp.status === 403
+            ? "You are not allowed to delete this document."
+            : `Could not delete the document (${resp.status}). Try again.`,
+        );
+        return;
+      }
+      setCards((all) => all.filter((c) => c.key !== card.key));
+      setRemoving(null);
+      setRemoved(card.name);
+    } catch {
+      setRemoveError("Could not reach the server. Try again.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -216,6 +265,7 @@ export function UploadReport({
               checks: v.checks,
               documentId: d.id,
               versionId: v.id,
+              departmentIds: d.department_ids,
             };
           });
         // Uploads started before the list arrived stay on top.
@@ -229,12 +279,26 @@ export function UploadReport({
     })();
   }, [authFetch, track, canUpload]);
 
+  // The list follows the departments ticked under "File under"; none ticked shows all.
+  const shown =
+    tags.departmentIds.length === 0
+      ? cards
+      : cards.filter(
+          (c) => !c.departmentIds || c.departmentIds.some((id) => tags.departmentIds.includes(id)),
+        );
+
   const onFiles = (files: FileList | File[] | null) => {
     for (const file of Array.from(files ?? [])) {
       const key = nextKey.current++;
       // A dropped file must not vanish silently while no department is chosen.
       const problem = ready ? precheck(file) : "Choose at least one department first.";
-      const card: Card = { key, name: file.name, size: file.size, state: "uploading" };
+      const card: Card = {
+        key,
+        name: file.name,
+        size: file.size,
+        state: "uploading",
+        departmentIds: tags.departmentIds,
+      };
       if (problem) {
         setCards((all) => [{ ...card, state: "error", error: problem }, ...all]);
         continue;
@@ -244,36 +308,48 @@ export function UploadReport({
     }
   };
 
-  if (access.status === "loading") return <p role="status">Loading…</p>;
-  if (access.status === "error")
-    return <p role="alert">Could not load your permissions. Reload the page to try again.</p>;
+  if (access.status !== "ready") return <AccessPending status={access.status} />;
   if (!canUpload) {
     return (
-      <section className={home.panel}>
-        <p className={styles.muted}>You cannot file documents in any department.</p>
-      </section>
+      <div className={styles.page}>
+        <p className={ui.empty}>You cannot file documents in any department.</p>
+      </div>
     );
   }
 
   return (
-    <div className={styles.stack}>
+    <div className={styles.page}>
+      <AccessTagsPicker authFetch={authFetch} value={tags} onChange={setTags} />
       <section
-        className={`${home.panel} ${styles.drop}`}
+        className={styles.drop}
+        data-over={over}
         aria-label="Upload"
-        onDragOver={(e) => e.preventDefault()}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+        }}
         onDrop={(e) => {
           e.preventDefault();
+          setOver(false);
           onFiles(e.dataTransfer.files);
         }}
       >
-        <AccessTagsPicker authFetch={authFetch} value={tags} onChange={setTags} />
-        <p className={styles.muted}>
-          Drop files here or choose them. PDF, DOCX, PPTX, XLSX, CSV, HTML, MD, TXT up to 50 MB.
-        </p>
-        <label className={auth.button} aria-disabled={!ready}>
+        <div>
+          <strong>{over ? "Drop to upload" : "Drop files here"}</strong>
+          <p className={ui.muted}>
+            {ready
+              ? "PDF, DOCX, PPTX, XLSX, CSV, HTML, MD or TXT, up to 50 MB each."
+              : "First choose where the files belong."}
+          </p>
+        </div>
+        <label className={ui.button} aria-disabled={!ready}>
+          <Icon name="upload" size={16} />
           Choose files
           <input
-            className={styles.hidden}
+            className={ui.srOnly}
             type="file"
             multiple
             disabled={!ready}
@@ -285,48 +361,103 @@ export function UploadReport({
           />
         </label>
       </section>
-      {cards.map((c) => (
-        <section key={c.key} className={home.panel} aria-label={c.name}>
-          <div className={styles.head}>
-            <span className={styles.name}>{c.name}</span>
-            <span className={styles.muted}>({formatSize(c.size)})</span>
-            <span className={styles.state} aria-live="polite">
-              {STATE_TEXT[c.state]}
-            </span>
-          </div>
-          {c.error && (
-            <p className={auth.error} role="alert">
-              {c.error}
+      {removed && (
+        <p className={ui.success} role="status">
+          {removed} deleted.
+        </p>
+      )}
+      {shown.length > 0 && (
+        <div className={styles.cards}>
+          {shown.map((c) => (
+            <section key={c.key} className={styles.card} aria-label={c.name}>
+              <div className={styles.cardHead}>
+                <FileGlyph type={c.name} />
+                <div className={styles.cardTitle}>
+                  <span className={styles.name}>{c.name}</span>
+                  <span className={ui.muted}>{formatSize(c.size)}</span>
+                </div>
+                {c.versionId &&
+                  c.checks?.some((k) => k.name === "parsing" && k.result === "passed") && (
+                    <button
+                      type="button"
+                      className={`${ui.ghost} ${ui.small}`}
+                      disabled={c.parsedState === "loading"}
+                      onClick={() => void showParsed(c)}
+                    >
+                      {c.parsed ? "Hide parsed output" : "View parsed output"}
+                    </button>
+                  )}
+                {c.documentId &&
+                  canManageDocument(access.me, access.ability, c.departmentIds ?? []) && (
+                    <button
+                      type="button"
+                      className={`${ui.ghost} ${ui.small}`}
+                      aria-label={`Delete ${c.name}`}
+                      onClick={() => askRemove(c)}
+                    >
+                      Delete
+                    </button>
+                  )}
+                <span className={ui.status} data-tone={tone(c)} aria-live="polite">
+                  {STATE_TEXT[c.state]}
+                </span>
+              </div>
+              {c.error && (
+                <p className={ui.alert} role="alert">
+                  {c.error}
+                </p>
+              )}
+              {c.checks && !c.parsed && <CheckList checks={c.checks} />}
+              {c.parsedState === "error" && (
+                <p className={ui.alert} role="alert">
+                  Parsed output unavailable.
+                </p>
+              )}
+              {c.parsed && c.documentId && c.versionId && (
+                <PipelineWorkspace
+                  name={c.name}
+                  size={formatSize(c.size)}
+                  documentId={c.documentId}
+                  versionId={c.versionId}
+                  checks={c.checks ?? []}
+                  parsed={c.parsed}
+                />
+              )}
+            </section>
+          ))}
+        </div>
+      )}
+      {removing && (
+        <Dialog title="Delete document?" onClose={() => !deleting && setRemoving(null)}>
+          <p>
+            <strong>{removing.name}</strong> stops appearing in search and answers for everyone. It
+            cannot be brought back from here.
+          </p>
+          {removeError && (
+            <p className={ui.alert} role="alert">
+              {removeError}
             </p>
           )}
-          {c.checks && <CheckList checks={c.checks} />}
-          {c.versionId && c.checks?.some((k) => k.name === "parsing" && k.result === "passed") && (
+          <DialogActions>
             <button
               type="button"
-              className={styles.link}
-              disabled={c.parsedState === "loading"}
-              onClick={() => void showParsed(c)}
+              className={ui.ghost}
+              disabled={deleting}
+              onClick={() => setRemoving(null)}
             >
-              {c.parsed ? "Hide parsed output" : "View parsed output"}
+              Cancel
             </button>
-          )}
-          {c.parsedState === "error" && (
-            <p className={auth.error} role="alert">
-              Parsed output unavailable.
-            </p>
-          )}
-          {c.parsed && c.documentId && c.versionId && (
-            <PipelineWorkspace
-              name={c.name}
-              size={formatSize(c.size)}
-              documentId={c.documentId}
-              versionId={c.versionId}
-              checks={c.checks ?? []}
-              parsed={c.parsed}
-            />
-          )}
-        </section>
-      ))}
+            <button
+              type="button"
+              className={ui.danger}
+              disabled={deleting}
+              onClick={() => void remove(removing)}
+            >
+              {deleting ? "Deleting…" : "Delete document"}
+            </button>
+          </DialogActions>
+        </Dialog>
+      )}
     </div>
   );
 }
