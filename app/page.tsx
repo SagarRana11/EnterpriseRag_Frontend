@@ -1,14 +1,14 @@
 import { AppShell } from "@/components/app-shell";
 import { AccountHeader } from "@/components/auth/account-header";
 import { RequireSession } from "@/components/auth/require-session";
-import { HealthStatus } from "@/components/health-status";
+import { HomePage } from "@/components/home/home-page";
 
 export default function Home() {
   return (
     <RequireSession>
       <AppShell>
         <AccountHeader />
-        <HealthStatus />
+        <HomePage />
       </AppShell>
     </RequireSession>
   );

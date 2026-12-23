@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import styles from "./health-status.module.css";
+import ui from "./ui/ui.module.css";
 
 type DependencyStatus = "ok" | "down";
 
@@ -62,7 +63,7 @@ export function HealthStatus() {
   const ok = health.status === "ok";
   return (
     <section className={styles.panel} aria-labelledby="health-title">
-      <h2 id="health-title" className={styles.chip}>
+      <h2 id="health-title" className={ui.srOnly}>
         System health
       </h2>
       <p role="status" className={styles.summary}>
