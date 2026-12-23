@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { OrchestrationPage } from "./orchestration-page";
 import { accessValue, memberMe, superAdminMe } from "@/lib/access/test-access";
+import { handOff } from "@/lib/ui/handoff";
 
 const session = vi.hoisted(() => ({
   user: { role: "admin" } as { role: string } | null,
@@ -128,5 +129,28 @@ describe("AC-WEBORCH-04 orchestration page", () => {
       fireEvent.click(screen.getByRole("button", { name: "Send" }));
     });
     expect(await screen.findByText("rate limit exceeded")).toBeTruthy();
+  });
+});
+
+describe("question handed over from Search", () => {
+  it("is sent on open, within the departments that were searched", async () => {
+    session.authFetch.mockImplementation((url) =>
+      Promise.resolve(
+        url === "/api/conversations"
+          ? Response.json({ id: ID }, { status: 201 })
+          : sse([
+              ["token", { text: "An approval outside policy." }],
+              ["done", { message_id: "m" }],
+            ]),
+      ),
+    );
+    handOff("ask", "what is a deviation?", ["loans"]);
+    render(<OrchestrationPage />);
+    expect(await screen.findByText("An approval outside policy.")).toBeTruthy();
+    const [, init] = session.authFetch.mock.calls[1];
+    expect(JSON.parse(String(init?.body))).toEqual({
+      content: "what is a deviation?",
+      departments: ["loans"],
+    });
   });
 });

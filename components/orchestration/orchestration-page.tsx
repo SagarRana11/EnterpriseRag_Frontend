@@ -1,23 +1,52 @@
 "use client";
 
-import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import home from "@/components/auth/home.module.css";
 import { useAccess } from "@/components/access/access-provider";
-import { useSession } from "@/components/auth/session-provider";
+import { AccessPending } from "@/components/access/access-pending";
 import { DepartmentScopeSelect } from "@/components/access/department-scope";
+import { useSession } from "@/components/auth/session-provider";
+import { Composer } from "@/components/ui/composer";
+import { Icon } from "@/components/ui/icons";
+import ui from "@/components/ui/ui.module.css";
 import { isSuperAdmin } from "@/lib/access/ability";
 import { type DepartmentScope, scopeField } from "@/lib/access/tags";
-import { emptyFlow, type Flow, reduce } from "@/lib/agent/flow";
+import { emptyFlow, type Flow, hits, reduce, type TraceHit } from "@/lib/agent/flow";
 import { readSse } from "@/lib/agent/sse";
+import { takeHandOff } from "@/lib/ui/handoff";
 
+import { AnswerText } from "./answer";
 import { FlowView } from "./flow-view";
 import { OUTCOME, seconds } from "./labels";
 import styles from "./orchestration.module.css";
 
 const MAX_MESSAGE = 4000;
 
+const EXAMPLES = [
+  "Compare the leave policy for full-time and part-time staff",
+  "Who approves a purchase, and up to what amount?",
+  "Summarise what changed in the latest version of a policy",
+];
+
 type Turn = { question: string; flow: Flow };
+
+// The passages behind an answer: the last search step, cut to the numbers the answer cited.
+function cited(flow: Flow): { step: string; hits: TraceHit[] } {
+  const round = flow.rounds.at(-1);
+  const numbers = flow.answer.data?.cited;
+  const used = new Set(Array.isArray(numbers) ? (numbers as unknown[]) : []);
+  const all = hits(round ? round.search : flow.l1Search);
+  return {
+    step: round ? `round-${round.loop}-search` : "l1Search",
+    hits: all.filter((h) => used.has(h.n)),
+  };
+}
+
+function path(flow: Flow): string {
+  if (flow.route === "l2") return flow.fallback ? "Simple (L1, after fallback)" : "Deep (L2)";
+  if (flow.route === "l1") return "Simple (L1)";
+  return flow.route ? "Direct reply" : "Deciding";
+}
 
 async function errorText(resp: Response): Promise<string> {
   try {
@@ -45,6 +74,7 @@ export function OrchestrationPage() {
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (!busy) return;
@@ -52,20 +82,48 @@ export function OrchestrationPage() {
     return () => clearInterval(t);
   }, [busy]);
 
+  // A source opens its search step: bring the cited passages into view.
+  const flowRef = useRef<HTMLElement>(null);
+  function showSource(index: number, step: string | null) {
+    setActive(index);
+    setSelected(step);
+    if (!step) return;
+    requestAnimationFrame(() =>
+      flowRef.current
+        ?.querySelector('[data-cited="true"]')
+        ?.scrollIntoView?.({ block: "center", behavior: "smooth" }),
+    );
+  }
+
   const lastText = turns.at(-1)?.flow.answerText;
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: "end" });
   }, [turns.length, lastText]);
 
-  if (access.status === "loading") return <p role="status">Loading…</p>;
-  if (access.status === "error")
-    return <p role="alert">Could not load your permissions. Reload the page to try again.</p>;
+  // A question typed on Home, in Search or in the command menu is sent as soon as the page opens.
+  const sendRef = useRef<(text: string, within?: DepartmentScope) => Promise<void>>(undefined);
+  useEffect(() => {
+    sendRef.current = send;
+  });
+  const ready = access.status === "ready";
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => {
+      const handed = takeHandOff("ask");
+      if (!handed) return;
+      if (handed.scope) setScope(handed.scope); // follow-ups stay in the same departments
+      void sendRef.current?.(handed.text, handed.scope);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [ready]);
+
+  if (access.status !== "ready") return <AccessPending status={access.status} />;
   // Traces are Super Admin only (D-0101).
   if (!isSuperAdmin(access.me)) {
     return (
-      <section className={home.panel}>
-        <p className={styles.muted}>Admins only.</p>
-      </section>
+      <div className={styles.blocked}>
+        <p className={ui.empty}>Admins only.</p>
+      </div>
     );
   }
 
@@ -85,9 +143,8 @@ export function OrchestrationPage() {
     return id;
   }
 
-  async function send(e?: FormEvent) {
-    e?.preventDefault();
-    const content = draft.trim();
+  async function send(text: string, within: DepartmentScope = scope): Promise<void> {
+    const content = text.trim();
     if (!content || busy) return;
     if (content.length > MAX_MESSAGE)
       return setError(`Message is longer than ${MAX_MESSAGE} characters.`);
@@ -104,7 +161,7 @@ export function OrchestrationPage() {
       const resp = await authFetch(`/api/conversations/${id}/messages`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ content, ...scopeField(scope) }),
+        body: JSON.stringify({ content, ...scopeField(within) }),
       });
       if (!resp.ok || !resp.body) {
         const message = await errorText(resp);
@@ -123,13 +180,6 @@ export function OrchestrationPage() {
     }
   }
 
-  function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      void send();
-    }
-  }
-
   function newConversation() {
     setConversation(null);
     setTurns([]);
@@ -142,128 +192,208 @@ export function OrchestrationPage() {
   const flow = shown?.flow;
   const live = busy && active === turns.length - 1;
 
+  const composer = (
+    <div className={styles.composer}>
+      {error && (
+        <p role="alert" className={ui.alert}>
+          {error}
+        </p>
+      )}
+      <Composer
+        label="Message"
+        value={draft}
+        onChange={setDraft}
+        onSubmit={() => void send(draft)}
+        placeholder={turns.length ? "Ask a follow-up" : "Ask about your documents"}
+        submitLabel={busy ? "Working…" : "Send"}
+        submitDisabled={busy || !draft.trim()}
+        maxLength={MAX_MESSAGE}
+        inputRef={inputRef}
+        autoFocus
+      >
+        <DepartmentScopeSelect
+          authFetch={authFetch}
+          value={scope}
+          onChange={setScope}
+          allowAll
+          up={turns.length > 0}
+        />
+        {turns.length > 0 && (
+          <button
+            type="button"
+            className={`${ui.ghost} ${ui.small} ${styles.fresh}`}
+            onClick={newConversation}
+            disabled={busy}
+          >
+            <Icon name="plus" size={15} />
+            New conversation
+          </button>
+        )}
+      </Composer>
+    </div>
+  );
+
+  if (!flow) {
+    return (
+      <section className={styles.welcome} aria-label="Conversation">
+        <h2>Ask your documents</h2>
+        <p>
+          Comparisons and questions with several parts take a deeper path: the assistant plans,
+          searches each part and checks its evidence, and you can follow every step.
+        </p>
+        {composer}
+        <ul className={styles.examples} aria-label="Example questions">
+          {EXAMPLES.map((q) => (
+            <li key={q}>
+              <button
+                type="button"
+                onClick={() => {
+                  setDraft(q);
+                  inputRef.current?.focus();
+                }}
+              >
+                {q}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
+
   return (
     <div className={styles.layout}>
       <section className={styles.chat} aria-label="Conversation">
-        <header className={styles.chatHead}>
-          <h2>Ask the agent</h2>
-          <button type="button" className={styles.ghost} onClick={newConversation} disabled={busy}>
-            New conversation
-          </button>
-        </header>
         <div className={styles.messages}>
-          {turns.length === 0 && (
-            <p className={styles.empty}>
-              Ask something your documents can answer. Comparisons and multi-part questions take the
-              deep path, so you can watch it plan, search per part and check its own evidence.
-            </p>
-          )}
           {turns.map((t, i) => (
-            <div key={i} className={styles.exchange}>
-              <p className={styles.question}>{t.question}</p>
-              <button
-                type="button"
-                className={styles.answer}
-                data-active={i === active}
-                onClick={() => {
-                  setActive(i);
-                  setSelected(null);
-                }}
-                aria-label={`Show the steps for: ${t.question}`}
-              >
-                {t.flow.answerText ||
-                  (t.flow.error ? "" : <span className={styles.thinking}>Thinking</span>)}
-                {t.flow.error && <span className={styles.answerError}>{t.flow.error}</span>}
-                {busy && i === turns.length - 1 && t.flow.answerText && (
-                  <span className={styles.caret} aria-hidden="true" />
-                )}
-              </button>
-            </div>
+            <Exchange
+              key={i}
+              turn={t}
+              live={busy && i === turns.length - 1}
+              shown={i === active}
+              onShow={(step) => showSource(i, step)}
+            />
           ))}
           <div ref={endRef} />
         </div>
-        <DepartmentScopeSelect authFetch={authFetch} value={scope} onChange={setScope} allowAll />
-        <form className={styles.composer} onSubmit={send}>
-          <label className={styles.srOnly} htmlFor="orch-message">
-            Message
-          </label>
-          <textarea
-            id="orch-message"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={onKey}
-            placeholder="Compare the leave policy for full-time and part-time staff"
-            rows={2}
-            maxLength={MAX_MESSAGE}
-          />
-          <button type="submit" className={styles.send} disabled={busy || !draft.trim()}>
-            {busy ? "Running" : "Send"}
-          </button>
-        </form>
-        {error && (
-          <p role="alert" className={styles.alert}>
-            {error}
-          </p>
-        )}
+        {composer}
       </section>
 
-      <section className={styles.flowPanel} aria-label="Agent flow">
-        {flow ? (
-          <>
-            <dl className={styles.strip}>
-              <div>
-                <dt>Path</dt>
-                <dd>
-                  {flow.route === "l2" && !flow.fallback
-                    ? "Deep (L2)"
-                    : flow.route === "l2"
-                      ? "Simple (L1, after fallback)"
-                      : flow.route === "l1"
-                        ? "Simple (L1)"
-                        : flow.route
-                          ? "Direct reply"
-                          : "Deciding"}
-                </dd>
-              </div>
-              <div>
-                <dt>Retries</dt>
-                <dd>{Math.max(0, flow.rounds.length - 1)}</dd>
-              </div>
-              <div>
-                <dt>Outcome</dt>
-                <dd>
-                  {flow.outcome
-                    ? (OUTCOME[flow.outcome] ?? flow.outcome)
-                    : live
-                      ? "Running"
-                      : "None"}
-                </dd>
-              </div>
-              <div>
-                <dt>Time</dt>
-                <dd>
-                  {flow.startedAt !== null
-                    ? seconds(
-                        { startedAt: flow.startedAt, endedAt: flow.endedAt ?? undefined },
-                        now,
-                      )
-                    : "0.0 s"}
-                </dd>
-              </div>
-            </dl>
-            <div className={styles.flowBody} data-live={live}>
-              <FlowView
-                flow={flow}
-                now={now}
-                selected={selected}
-                onSelect={(id) => setSelected((cur) => (cur === id ? null : id))}
-              />
-            </div>
-          </>
-        ) : (
-          <p className={styles.empty}>Send a question to see each step as the backend runs it.</p>
-        )}
+      <section ref={flowRef} className={styles.flowPanel} aria-label="Agent flow">
+        <h2 className={styles.flowTitle}>How it got this answer</h2>
+        <dl className={styles.strip}>
+          <div>
+            <dt>Path</dt>
+            <dd>{path(flow)}</dd>
+          </div>
+          <div>
+            <dt>Outcome</dt>
+            <dd>
+              {flow.outcome ? (OUTCOME[flow.outcome] ?? flow.outcome) : live ? "Running" : "None"}
+            </dd>
+          </div>
+          <div>
+            <dt>Retries</dt>
+            <dd>{Math.max(0, flow.rounds.length - 1)}</dd>
+          </div>
+          <div>
+            <dt>Time</dt>
+            <dd>
+              {flow.startedAt !== null
+                ? seconds({ startedAt: flow.startedAt, endedAt: flow.endedAt ?? undefined }, now)
+                : "0.0 s"}
+            </dd>
+          </div>
+        </dl>
+        <div className={styles.flowBody} data-live={live}>
+          <FlowView
+            flow={flow}
+            now={now}
+            selected={selected}
+            onSelect={(id) => setSelected((cur) => (cur === id ? null : id))}
+          />
+        </div>
       </section>
     </div>
+  );
+}
+
+function Exchange({
+  turn,
+  live,
+  shown,
+  onShow,
+}: {
+  turn: Turn;
+  live: boolean;
+  shown: boolean;
+  onShow: (step: string | null) => void;
+}) {
+  const { flow, question } = turn;
+  const [copied, setCopied] = useState(false);
+  const sources = cited(flow);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(flow.answerText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard blocked by the browser: the text can still be selected.
+    }
+  }
+
+  return (
+    <article className={styles.exchange}>
+      <h3 className={styles.question}>{question}</h3>
+      {flow.answerText ? (
+        <AnswerText text={flow.answerText} live={live} />
+      ) : (
+        !flow.error && (
+          <p className={styles.thinking}>{live ? "Thinking" : "No answer was returned."}</p>
+        )
+      )}
+      {flow.error && <p className={ui.alert}>{flow.error}</p>}
+      {!live && !flow.finished && !flow.error && flow.answerText && (
+        <p className={ui.notice}>This answer was interrupted and may be incomplete.</p>
+      )}
+      {sources.hits.length > 0 && (
+        <div className={styles.sources} role="group" aria-label="Sources used">
+          {sources.hits.map((h) => (
+            <button
+              key={h.n}
+              type="button"
+              className={styles.source}
+              onClick={() => onShow(sources.step)}
+              title="Show the passage"
+            >
+              <span className={styles.sourceTitle}>{h.title}</span>
+              {h.page_start !== null && <span>page {h.page_start}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      {!live && (
+        <div className={styles.actions}>
+          {flow.answerText && (
+            <button type="button" className={`${ui.ghost} ${ui.small}`} onClick={() => void copy()}>
+              <Icon name={copied ? "check" : "copy"} size={15} />
+              {copied ? "Copied" : "Copy"}
+            </button>
+          )}
+          {!shown && (
+            <button
+              type="button"
+              className={`${ui.ghost} ${ui.small}`}
+              aria-label={`Show the steps for: ${question}`}
+              onClick={() => onShow(null)}
+            >
+              <Icon name="steps" size={15} />
+              Show steps
+            </button>
+          )}
+        </div>
+      )}
+    </article>
   );
 }

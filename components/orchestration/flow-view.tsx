@@ -136,7 +136,7 @@ export function FlowView(props: Props) {
         <Node {...props} id="l1Search" title="Search" stage={flow.l1Search} />
       )}
       {flow.rounds.map((r) => (
-        <li key={r.loop} className={styles.round}>
+        <li key={r.loop}>
           {r.loop > 0 && <span className={styles.roundMark}>Round {r.loop + 1}</span>}
           <ol className={styles.roundSteps}>
             <Node {...props} id={`round-${r.loop}-search`} title="Merged search" stage={r.search} />

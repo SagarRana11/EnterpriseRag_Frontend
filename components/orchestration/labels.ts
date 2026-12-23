@@ -23,6 +23,9 @@ export function seconds(stage: { startedAt?: number; endedAt?: number }, now: nu
   return s < 10 ? `${s.toFixed(1)} s` : `${Math.round(s)} s`;
 }
 
+const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+const queries = (n: number, kind = "") => `${n} ${kind}${n === 1 ? "query" : "queries"}`;
+
 function list(v: unknown): unknown[] {
   return Array.isArray(v) ? v : [];
 }
@@ -47,25 +50,30 @@ export function summary(id: string, stage: Stage, flow: Flow): string {
     case "enhance": {
       const exp = flow.lanes.reduce((n, l) => n + l.expansions.length, 0);
       const hyde = flow.lanes.filter((l) => l.hyde).length;
-      return `${exp} alternative phrasings, ${hyde} drafted answers${d.hyde_dropped ? " (drafts dropped)" : ""}`;
+      return `${count(exp, "alternative phrasing")}, ${count(hyde, "drafted answer")}${d.hyde_dropped ? " (drafts dropped)" : ""}`;
     }
     case "l1Search":
     case "search": {
       const h = hits(stage);
-      if (!h.length) return "No matching chunks";
+      const weak = Number(d.below_min_score ?? 0);
+      const limit = Number(d.min_score ?? 0).toFixed(2);
+      if (!h.length)
+        return weak
+          ? `${count(weak, "chunk")} found, all scored below ${limit}`
+          : "No matching chunks";
       const best = Math.max(...h.map((x) => x.score));
-      return `${h.length} chunks from ${list(d.queries).length} queries, best ${best.toFixed(2)}`;
+      return `${count(h.length, "chunk")} from ${queries(list(d.queries).length)}, best ${best.toFixed(2)}${weak ? `, ${weak} below ${limit} left out` : ""}`;
     }
     case "evaluate":
       return d.sufficient
         ? "Evidence covers the question"
         : `Missing: ${list(d.missing).map(String).join("; ") || "unspecified"}`;
     case "reformulate":
-      return `Searching again with ${list(d.queries).length} new queries`;
+      return `Searching again with ${queries(list(d.queries).length, "new ")}`;
     case "answer":
       if (d.kind === "small_talk") return "Replied conversationally";
       if (d.kind === "decline") return "Declined: outside the knowledge base";
-      return `${OUTCOME[String(d.outcome)] ?? String(d.outcome ?? "")}, ${list(d.cited).length} sources used`;
+      return `${OUTCOME[String(d.outcome)] ?? String(d.outcome ?? "")}, ${count(list(d.cited).length, "source")} used`;
     default:
       return "";
   }

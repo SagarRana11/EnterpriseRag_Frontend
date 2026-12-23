@@ -2,6 +2,9 @@
 
 import { type Flow, hits, type Stage } from "@/lib/agent/flow";
 
+import { Icon } from "@/components/ui/icons";
+import ui from "@/components/ui/ui.module.css";
+
 import styles from "./orchestration.module.css";
 
 function stageOf(flow: Flow, id: string): Stage | null {
@@ -52,8 +55,13 @@ export function Inspector({ flow, id, onClose }: { flow: Flow; id: string; onClo
       <section className={styles.inspector} aria-label="Step details">
         <header className={styles.inspectorHead}>
           <h3>Part {Number(lane[1]) + 1}</h3>
-          <button type="button" className={styles.close} onClick={onClose}>
-            Close
+          <button
+            type="button"
+            className={ui.iconButton}
+            aria-label="Close details"
+            onClick={onClose}
+          >
+            <Icon name="close" size={16} />
           </button>
         </header>
         <p className={styles.lead}>{l.subquestion}</p>
@@ -71,12 +79,19 @@ export function Inspector({ flow, id, onClose }: { flow: Flow; id: string; onClo
   if (!stage) return null;
   const d = stage.data ?? {};
   const h = hits(stage);
+  const used = flow.answer.data?.cited;
+  const cited = new Set(Array.isArray(used) ? (used as unknown[]) : []);
   return (
     <section className={styles.inspector} aria-label="Step details">
       <header className={styles.inspectorHead}>
         <h3>{TITLES[id.replace(/^round-\d+-/, "")] ?? id}</h3>
-        <button type="button" className={styles.close} onClick={onClose}>
-          Close
+        <button
+          type="button"
+          className={ui.iconButton}
+          aria-label="Close details"
+          onClick={onClose}
+        >
+          <Icon name="close" size={16} />
         </button>
       </header>
       {stage.status === "running" && (
@@ -103,7 +118,8 @@ export function Inspector({ flow, id, onClose }: { flow: Flow; id: string; onClo
       )}
       {typeof d.hyde_count === "number" && d.hyde_count > 0 && (
         <p className={styles.muted}>
-          {d.hyde_count} drafted answers searched alongside the queries.
+          {d.hyde_count === 1 ? "1 drafted answer" : `${d.hyde_count} drafted answers`} searched
+          alongside the queries.
         </p>
       )}
       {Array.isArray(d.degraded) && d.degraded.length > 0 && (
@@ -115,7 +131,7 @@ export function Inspector({ flow, id, onClose }: { flow: Flow; id: string; onClo
       {h.length > 0 && (
         <ol className={styles.hits} aria-label="Retrieved chunks">
           {h.map((x) => (
-            <li key={`${x.n}-${x.document_id}`} className={styles.hit}>
+            <li key={`${x.n}-${x.document_id}`} className={styles.hit} data-cited={cited.has(x.n)}>
               <div className={styles.hitHead}>
                 <span className={styles.hitRank}>{x.n}</span>
                 <span className={styles.hitTitle}>{x.title}</span>
@@ -136,7 +152,9 @@ export function Inspector({ flow, id, onClose }: { flow: Flow; id: string; onClo
                   .filter(Boolean)
                   .join(", ")}
               </p>
-              <p className={styles.snippet}>{x.snippet}</p>
+              <p className={styles.snippet}>
+                <span>{x.snippet}</span>
+              </p>
             </li>
           ))}
         </ol>
