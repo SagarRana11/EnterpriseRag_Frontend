@@ -226,6 +226,45 @@
   background: var(--warn-soft);
 }
 
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  margin-bottom: -1px;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text-2);
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.tab[aria-selected="true"] {
+  border-bottom-color: var(--pine);
+  color: var(--pine);
+  font-weight: 600;
+}
+
+.tabPanel {
+  min-width: 0;
+  padding-top: 1rem;
+}
+
 /* Status: always words plus colour, never colour alone. */
 .status {
   display: inline-flex;
@@ -255,8 +294,10 @@
   background: var(--bad-soft);
 }
 
-.status[data-tone="busy"]::before {
+.status[data-tone="busy"]::before,
+.spinner {
   content: "";
+  flex-shrink: 0;
   width: 0.625rem;
   height: 0.625rem;
   border: 2px solid currentColor;

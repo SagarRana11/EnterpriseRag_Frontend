@@ -10,10 +10,13 @@ import ui from "./ui.module.css";
 export function Dialog({
   title,
   onClose,
+  wide = false,
   children,
 }: {
   title: string;
   onClose: () => void;
+  // For choosing from a list or a file browser, not for a question.
+  wide?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -31,6 +34,7 @@ export function Dialog({
     <dialog
       ref={ref}
       className={styles.dialog}
+      data-wide={wide}
       aria-labelledby={id}
       onCancel={(e) => {
         e.preventDefault();

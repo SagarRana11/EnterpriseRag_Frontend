@@ -13,6 +13,22 @@
   white-space: normal;
 }
 
+.dialog[data-wide="true"] {
+  width: min(58rem, calc(100vw - 2rem));
+}
+
+/* The action stays in view while a long list scrolls. */
+.dialog[data-wide="true"] .actions {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  align-items: center;
+  margin: 0 -1.375rem -1.375rem;
+  padding: 0.875rem 1.375rem;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
 .dialog::backdrop {
   background: var(--scrim);
 }
