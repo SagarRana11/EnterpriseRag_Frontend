@@ -59,8 +59,17 @@ beforeEach(() => {
 });
 
 describe("AC-WEBSEARCH-04 roles", () => {
-  it("non-admin sees no controls", () => {
-    access.value = accessValue(memberMe({}));
+  it("D-0195: a Dept Admin searches without naming departments, never with all", async () => {
+    access.value = accessValue(memberMe({ hr: "dept_admin", pay: "viewer" }));
+    session.authFetch.mockResolvedValue(Response.json({ hits: [], degraded: [] }));
+    render(<SearchPage />);
+    search("leave");
+    await screen.findByText("No matching chunks.");
+    expect(body()).toEqual({ query: "leave" });
+  });
+
+  it.each(["viewer", "contributor"])("a %s sees no controls", (role) => {
+    access.value = accessValue(memberMe({ hr: role }));
     render(<SearchPage />);
     expect(screen.getByText("Admins only.")).toBeTruthy();
     expect(screen.queryByLabelText("Query")).toBeNull();
@@ -134,6 +143,20 @@ describe("AC-WEBSEARCH-03 results", () => {
   });
 });
 
+describe("FR-WEBSEARCH-04 clamped text", () => {
+  it("shows the matching part of a long passage before Show more", async () => {
+    const text = `${"Other rules apply. ".repeat(60)}Loans are charged off at 120 days.`;
+    session.authFetch.mockResolvedValue(Response.json({ hits: [hit(text, 0.5, 1)], degraded: [] }));
+    render(<SearchPage />);
+    search("when are loans charged off");
+    const card = await screen.findByLabelText("Result 1");
+    expect(card.textContent).toContain("charged off at 120 days");
+    expect(card.textContent).not.toContain(text);
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(card.textContent).toContain(text);
+  });
+});
+
 describe("AC-WEBSEARCH-05 empty, errors, recent", () => {
   it("shows no-match and backend error messages", async () => {
     session.authFetch
@@ -176,7 +199,7 @@ describe("Ask Assistant", () => {
     // Text typed after the search does not change what the shown results belong to.
     fireEvent.change(query(), { target: { value: "something else" } });
     fireEvent.click(ask);
-    expect(push).toHaveBeenCalledWith("/orchestration");
+    expect(push).toHaveBeenCalledWith("/");
     expect(takeHandOff("ask")).toEqual({ text: "what is a deviation?", scope: ["loans"] });
   });
 });

@@ -10,9 +10,9 @@ import { useSession } from "@/components/auth/session-provider";
 import { Composer } from "@/components/ui/composer";
 import { Icon } from "@/components/ui/icons";
 import ui from "@/components/ui/ui.module.css";
-import { isSuperAdmin } from "@/lib/access/ability";
+import { canSearch, isSuperAdmin } from "@/lib/access/ability";
 import { type DepartmentScope, scopeField } from "@/lib/access/tags";
-import { handOff, takeHandOff } from "@/lib/ui/handoff";
+import { handOff, onHandOff, takeHandOff } from "@/lib/ui/handoff";
 
 import { ResultCard } from "./result-card";
 import styles from "./search.module.css";
@@ -58,8 +58,11 @@ export function SearchPage() {
   const { authFetch } = useSession();
   const access = useAccess();
   const [form, setForm] = useState<Query>({ query: "", source: "", ids: "" });
+  const superAdmin = isSuperAdmin(access.me);
   // D-0133: Super Admin starts on All so documents left in Unassigned stay findable (D-0130).
-  const [scope, setScope] = useState<DepartmentScope>("all");
+  // Only a Super Admin may send "all"; a Dept Admin starts on every department they administer.
+  const [chosen, setScope] = useState<DepartmentScope | null>(null);
+  const scope = chosen ?? (superAdmin ? "all" : []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<SearchResult | null>(null);
@@ -79,25 +82,34 @@ export function SearchPage() {
   const ready = access.status === "ready";
   useEffect(() => {
     if (!ready) return;
-    const t = setTimeout(() => {
+    const take = () => {
       const handed = takeHandOff("search");
       if (!handed) return;
       const q: Query = { query: handed.text, source: "", ids: "" };
       setForm(q);
       void runRef.current?.(q);
-    }, 0);
-    return () => clearTimeout(t);
+    };
+    const t = setTimeout(take, 0);
+    const stop = onHandOff(take);
+    return () => {
+      clearTimeout(t);
+      stop();
+    };
   }, [ready]);
 
   if (access.status !== "ready") return <AccessPending status={access.status} />;
-  // Backend /retrieval/search is Super Admin only (require_admin).
-  if (!isSuperAdmin(access.me)) {
+  // Mirrors backend resolve_search_scope (D-0194).
+  if (!canSearch(access.me)) {
     return (
       <div className={styles.page}>
         <p className={ui.empty}>Admins only.</p>
       </div>
     );
   }
+
+  const administered = superAdmin
+    ? undefined
+    : access.me?.departments.filter((d) => d.role === "dept_admin").map((d) => d.id);
 
   async function run(q: Query): Promise<void> {
     const query = q.query.trim();
@@ -136,8 +148,11 @@ export function SearchPage() {
     }
   }
 
+  // Until the first search the box stands in the middle of the page.
+  const idle = !busy && !result && !recent.length;
+
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-idle={idle}>
       <div className={styles.form}>
         <Composer
           label="Query"
@@ -149,7 +164,13 @@ export function SearchPage() {
           submitDisabled={busy}
           maxLength={MAX_QUERY + 100}
         >
-          <DepartmentScopeSelect authFetch={authFetch} value={scope} onChange={setScope} allowAll />
+          <DepartmentScopeSelect
+            authFetch={authFetch}
+            value={scope}
+            onChange={setScope}
+            allowAll={superAdmin}
+            only={administered}
+          />
           <label className={styles.source}>
             <span className={ui.srOnly}>Source</span>
             <select
@@ -242,7 +263,7 @@ export function SearchPage() {
                 className={`${ui.secondary} ${ui.small}`}
                 onClick={() => {
                   handOff("ask", ran.query, ran.scope);
-                  router.push("/orchestration");
+                  router.push("/");
                 }}
               >
                 <Icon name="ask" size={15} />

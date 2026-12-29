@@ -1,5 +1,6 @@
 import {
   type AppAbility,
+  canSearch,
   canUploadAnywhere,
   isDeptAdmin,
   isSuperAdmin,
@@ -11,7 +12,7 @@ import type { IconName } from "./ui/icons";
 export type PageKey = "home" | "search" | "upload" | "drive" | "departments" | "evaluation";
 
 // Who a page is for; mirrors the gate inside the page itself (FR-WEBACC-03).
-export type Need = "super" | "upload" | "departments";
+export type Need = "super" | "search" | "upload" | "departments";
 
 export type NavItem = {
   key: PageKey;
@@ -29,7 +30,7 @@ export const NAV: readonly NavItem[] = [
     href: "/search",
     label: "Search",
     icon: "search",
-    needs: "super",
+    needs: "search",
   },
   {
     key: "upload",
@@ -68,6 +69,7 @@ export const NAV: readonly NavItem[] = [
 export function navFor(me: Me | null, ability: AppAbility): NavItem[] {
   const allowed: Record<Need, boolean> = {
     super: isSuperAdmin(me),
+    search: canSearch(me),
     upload: canUploadAnywhere(me, ability),
     departments: isSuperAdmin(me) || isDeptAdmin(me),
   };

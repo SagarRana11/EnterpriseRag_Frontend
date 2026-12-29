@@ -8,6 +8,13 @@
   padding: 1.75rem 1.5rem 3rem;
 }
 
+/* The extra space below puts the box where the eye expects the middle. */
+.page[data-idle="true"] {
+  flex: 1;
+  align-content: center;
+  padding-bottom: 14vh;
+}
+
 .form {
   display: grid;
   gap: 0.75rem;

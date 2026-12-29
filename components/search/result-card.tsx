@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { FileGlyph } from "@/components/ui/file-glyph";
 import ui from "@/components/ui/ui.module.css";
+import { compactTables, excerpt } from "@/lib/search/excerpt";
 import { highlight } from "@/lib/search/highlight";
 
 import styles from "./search.module.css";
@@ -24,12 +25,15 @@ function clock(seconds: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-// FR-WEBSEARCH-04: rank, text, citation, scores, exactly as the backend returned them.
+// FR-WEBSEARCH-04: rank, text, citation and scores as the backend returned them; only table
+// padding is dropped for display.
 export function ResultCard({ hit, rank, query }: { hit: Hit; rank: number; query: string }) {
   const [open, setOpen] = useState(false);
   const c = hit.citation;
-  const long = hit.text.length > CLAMP;
-  const text = open || !long ? hit.text : `${hit.text.slice(0, CLAMP)}…`;
+  const full = compactTables(hit.text);
+  const long = full.length > CLAMP;
+  const part = excerpt(full, query, CLAMP);
+  const text = open ? full : `${part.before ? "… " : ""}${part.text}${part.after ? "…" : ""}`;
   const where = [
     `v${c.version}`,
     c.section.length ? c.section.join(" › ") : null,
