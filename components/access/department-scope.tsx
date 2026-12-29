@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Icon } from "@/components/ui/icons";
 import ui from "@/components/ui/ui.module.css";
-import { type Department, type DepartmentScope } from "@/lib/access/tags";
+import type { Department, DepartmentScope } from "@/lib/access/tags";
 
 import styles from "./access.module.css";
 
@@ -13,11 +13,12 @@ interface Props {
   value: DepartmentScope;
   onChange: (scope: DepartmentScope) => void;
   allowAll: boolean;
+  only?: readonly string[]; // offer just these departments, and Org-wide
   up?: boolean; // opens above the control, for a box at the bottom of the page
 }
 
 // FR-WEBACC-04 (D-0133): multi-select of departments to search, with an "All" toggle.
-export function DepartmentScopeSelect({ authFetch, value, onChange, allowAll, up }: Props) {
+export function DepartmentScopeSelect({ authFetch, value, onChange, allowAll, only, up }: Props) {
   const [departments, setDepartments] = useState<Department[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -56,6 +57,7 @@ export function DepartmentScopeSelect({ authFetch, value, onChange, allowAll, up
     };
   }, []);
 
+  const offered = departments?.filter((d) => !only || d.kind === "org_wide" || only.includes(d.id));
   const all = value === "all";
   const picked = all ? [] : value;
   const toggle = (id: string) =>
@@ -91,7 +93,7 @@ export function DepartmentScopeSelect({ authFetch, value, onChange, allowAll, up
               All
             </label>
           )}
-          {departments?.map((d) => (
+          {offered?.map((d) => (
             <label key={d.id} className={styles.option}>
               <input
                 type="checkbox"

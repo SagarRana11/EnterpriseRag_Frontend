@@ -5,7 +5,7 @@ import { type KeyboardEvent, useState } from "react";
 import { AccessPending } from "@/components/access/access-pending";
 import { useAccess } from "@/components/access/access-provider";
 import ui from "@/components/ui/ui.module.css";
-import { isSuperAdmin } from "@/lib/access/ability";
+import { isDeptAdmin, isSuperAdmin } from "@/lib/access/ability";
 
 import { DraftReview } from "./draft-review";
 import styles from "./evaluation.module.css";
@@ -27,10 +27,9 @@ export function EvaluationPage() {
 
   if (access.status !== "ready") return <AccessPending status={access.status} />;
   if (!isSuperAdmin(access.me)) {
-    const deptAdmin = access.me?.departments.some((d) => d.role === "dept_admin");
     return (
       <div className={styles.page}>
-        {deptAdmin ? (
+        {isDeptAdmin(access.me) ? (
           <DraftReview />
         ) : (
           <p className={ui.empty}>Only Super Admins and Dept Admins evaluate answers.</p>

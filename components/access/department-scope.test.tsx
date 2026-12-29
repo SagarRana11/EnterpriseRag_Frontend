@@ -14,7 +14,7 @@ const dept = (id: string, name: string, status = "active") => ({
   status,
 });
 
-function setup(allowAll: boolean, initial: DepartmentScope) {
+function setup(allowAll: boolean, initial: DepartmentScope, only?: string[]) {
   const authFetch = vi.fn(() =>
     Promise.resolve(
       Response.json([dept("fin", "Finance"), dept("hr", "HR"), dept("old", "Old", "archived")]),
@@ -28,6 +28,7 @@ function setup(allowAll: boolean, initial: DepartmentScope) {
         authFetch={authFetch}
         value={scope}
         allowAll={allowAll}
+        only={only}
         onChange={(s) => {
           seen.push(s);
           setScope(s);
@@ -50,6 +51,12 @@ describe("FR-WEBACC-04, AC-WEBACC-04 department scope", () => {
     expect(seen.at(-1)).toEqual(["fin", "hr"]);
     fireEvent.click(screen.getByLabelText("All"));
     expect(seen.at(-1)).toBe("all");
+  });
+
+  it("D-0195: offers only the departments it is told to", async () => {
+    setup(false, [], ["hr"]);
+    await screen.findByLabelText("HR");
+    expect(screen.queryByLabelText("Finance")).toBeNull();
   });
 
   it("without All, an empty choice means the caller's default scope", async () => {

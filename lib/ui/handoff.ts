@@ -9,8 +9,17 @@ export type HandOff = { text: string; scope?: DepartmentScope };
 
 let pending: (HandOff & { target: Target }) | null = null;
 
+const listeners = new Set<() => void>();
+
 export function handOff(target: Target, text: string, scope?: DepartmentScope): void {
   pending = text.trim() ? { target, text: text.trim(), scope } : null;
+  listeners.forEach((listen) => listen());
+}
+
+// The command menu can hand text to the page that is already open, which does not mount again.
+export function onHandOff(listen: () => void): () => void {
+  listeners.add(listen);
+  return () => void listeners.delete(listen);
 }
 
 export function takeHandOff(target: Target): HandOff | null {

@@ -42,9 +42,23 @@ export function document(departmentId: string, classification?: Classification) 
   });
 }
 
-// Super Admin pages (search, Drive, orchestration) stay Super Admin only (backend require_admin).
+// Super Admin pages (Drive, users) and the step view of an answer (backend require_admin, D-0101).
 export function isSuperAdmin(me: Me | null): boolean {
   return me?.super_admin === true;
+}
+
+export function isDeptAdmin(me: Me | null): boolean {
+  return me?.departments.some((d) => d.role === "dept_admin") === true;
+}
+
+// D-0195: the chat is for everyone with a role in a department, not only Org-wide reading.
+export function canAsk(me: Me | null): boolean {
+  return isSuperAdmin(me) || me?.departments.some((d) => d.kind === "normal") === true;
+}
+
+// D-0195: search shows raw passages, so it is for those who administer a department.
+export function canSearch(me: Me | null): boolean {
+  return isSuperAdmin(me) || isDeptAdmin(me);
 }
 
 // Backend FR-ACC-08: tagging needs `tag` on the classification in that department.
