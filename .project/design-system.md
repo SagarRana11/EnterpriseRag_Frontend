@@ -39,28 +39,35 @@ and names, 400 to 500 for text, body at 15px, nothing under 12px except file-typ
 
 Use these before writing new CSS. Screen modules hold layout only.
 
-| Part                                            | For                                                                  |
-| ----------------------------------------------- | -------------------------------------------------------------------- |
-| `ui.button`                                     | The one main action of a view                                        |
-| `ui.secondary`, `ui.ghost`                      | Other actions; `ghost` inside rows. Add `ui.small` in lists          |
-| `ui.danger`                                     | The confirming button of an action that cannot be undone             |
-| `ui.iconButton`                                 | Icon-only button; needs an `aria-label`                              |
-| `ui.field` + `ui.input`                         | Label above its input or select                                      |
-| `ui.sectionHead`, `ui.count`                    | Section title with its count and action                              |
-| `ui.status` + `data-tone`                       | State: `ok`, `warn`, `bad`, `busy`                                   |
-| `ui.alert`, `ui.success`, `ui.notice`           | Messages, with `role="alert"` or `role="status"`                     |
-| `ui.empty`, `ui.skeleton`                       | Empty and loading states                                             |
-| `<Composer>`                                    | The question box. The only place to type a question or a search      |
-| `<Dialog>`, `<DialogActions>`                   | Every confirmation or small form. Never `window.prompt` or `confirm` |
-| `<Icon>`, `<FileGlyph>`                         | Icons and file types. Never emoji, never another icon set            |
-| `<AccessPending>`                               | While permissions load or when they fail                             |
-| `<AccessTagsPicker>`, `<DepartmentScopeSelect>` | Filing under departments; choosing departments to search             |
+| Part                                            | For                                                                                                   |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `ui.button`                                     | The one main action of a view                                                                         |
+| `ui.secondary`, `ui.ghost`                      | Other actions; `ghost` inside rows. Add `ui.small` in lists                                           |
+| `ui.danger`                                     | The confirming button of an action that cannot be undone                                              |
+| `ui.iconButton`                                 | Icon-only button; needs an `aria-label`                                                               |
+| `ui.field` + `ui.input`                         | Label above its input or select                                                                       |
+| `ui.sectionHead`, `ui.count`                    | Section title with its count and action                                                               |
+| `ui.status` + `data-tone`                       | State: `ok`, `warn`, `bad`, `busy`                                                                    |
+| `ui.alert`, `ui.success`, `ui.notice`           | Messages, with `role="alert"` or `role="status"`                                                      |
+| `ui.empty`, `ui.skeleton`                       | Empty and loading states                                                                              |
+| `<Composer>`                                    | The question box. The only place to type a question or a search                                       |
+| `<Dialog>`, `<DialogActions>`                   | Every confirmation or small form. Never `window.prompt` or `confirm`                                  |
+| `<Icon>`, `<FileGlyph>`                         | Icons and file types. Never emoji, never another icon set                                             |
+| `<AccessPending>`                               | While permissions load or when they fail                                                              |
+| `<AccessTagsPicker>`, `<DepartmentScopeSelect>` | Filing under departments; choosing departments to search                                              |
+| `<DepartmentView>`                              | Pages of documents: pick a department, everything beside it belongs to it. `folded` while one is open |
+| `<Destination>`                                 | Where new files go, next to the control that adds them                                                |
+| `<Tabs>`                                        | Sections of one page                                                                                  |
 
 ## Layout
 
 - Page: `<RequireSession><AppShell active><AccountHeader title description />…`. Add the page to
   `components/nav.ts` with `needs`, so people only see pages they can use.
 - Padding is 1.5rem, or 1rem under 640px. Left-aligned. Reading columns stop near 54rem.
+- What a page shows and where new files go are separate controls. A department choice never does both
+  silently: the heading names the department, and the button that adds names it again.
+- One thing opened from a list takes the list's place, with a way back that names the list. Side
+  lists fold to a strip, so work that needs width gets it.
 - Lists are rows divided by `--line`, not cards. Use a panel only for something that stands alone.
 - Two columns when one thing explains the other: answer and steps, department and members. They
   stack on small screens, the main one first.
