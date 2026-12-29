@@ -1,0 +1,147 @@
+/* Design tokens. Pine is the action colour; marker (highlighter yellow) is reserved for evidence:
+   matched words and the source behind an answer. Both themes define the same names. */
+:root {
+  color-scheme: light;
+  --canvas: #f1f4f2;
+  --surface: #ffffff;
+  --sunken: #f5f7f6;
+  --hover: #eaefec;
+  --line: #dce3df;
+  --line-strong: #b9c4be;
+  --text: #16201c;
+  --text-2: #43504a;
+  --text-3: #5f6d66;
+  --pine: #0e5a45;
+  --pine-hover: #0a4535;
+  --pine-soft: #e1eee8;
+  --on-pine: #ffffff;
+  --marker: #ffe484;
+  --marker-line: #e0b100;
+  --ok: #17703f;
+  --ok-soft: #e0f2e7;
+  --warn: #855300;
+  --warn-soft: #fdf0cf;
+  --bad: #b0281f;
+  --bad-soft: #fceae8;
+  --lift: 0 1px 2px rgba(16, 40, 31, 0.05), 0 8px 28px -8px rgba(16, 40, 31, 0.14);
+  --float: 0 24px 64px -12px rgba(16, 40, 31, 0.34);
+  --scrim: rgba(13, 24, 19, 0.42);
+
+  /* The same in both themes. */
+  --danger: #b0281f;
+  --danger-hover: #8f1f18;
+  --on-danger: #ffffff;
+  --paper: #ffffff; /* documents and diagrams are drawn for white paper */
+  --ink: #16201c;
+  --ink-2: #56635d;
+  --ink-line: #e3e8e5;
+  --ink-marker: #ffe484;
+  --scene: #0e4a39;
+  --file-grey: #5c6b64;
+  --file-red: #c43a30;
+  --file-green: #1d7a48;
+  --file-orange: #b8560f;
+  --file-blue: #2c62b4;
+  --file-violet: #7550b5;
+  --r-s: 6px;
+  --r-m: 10px;
+  --r-l: 16px;
+  --font: var(--font-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0d1311;
+  --surface: #151c19;
+  --sunken: #101714;
+  --hover: #1e2824;
+  --line: #27322d;
+  --line-strong: #44534c;
+  --text: #e9efec;
+  --text-2: #b7c4be;
+  --text-3: #8f9e97;
+  --pine: #7fd6b6;
+  --pine-hover: #9ee4ca;
+  --pine-soft: #1b3129;
+  --on-pine: #06241a;
+  --marker: rgba(255, 209, 71, 0.3);
+  --marker-line: #e3b93a;
+  --ok: #7fd79f;
+  --ok-soft: #17301f;
+  --warn: #efc364;
+  --warn-soft: #33280f;
+  --bad: #f5a39b;
+  --bad-soft: #3a1c19;
+  --lift: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px -8px rgba(0, 0, 0, 0.5);
+  --float: 0 24px 64px -12px rgba(0, 0, 0, 0.7);
+  --scrim: rgba(0, 0, 0, 0.6);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  font-family: var(--font);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--canvas);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: var(--marker);
+}
+
+a {
+  color: var(--pine);
+}
+
+mark {
+  padding: 0.08em 0.12em;
+  margin: 0 -0.12em;
+  border-radius: 3px;
+  color: inherit;
+  background: var(--marker);
+}
+
+:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

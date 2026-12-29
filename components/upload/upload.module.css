@@ -1,0 +1,193 @@
+.checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+.check {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 0 0.375rem;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 15px; /* the spinner is smaller than the icons */
+}
+
+.label {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.detail {
+  flex-basis: 100%;
+  padding-left: 1.3rem;
+  color: var(--text-2);
+}
+
+.good {
+  color: var(--ok);
+}
+
+.warn {
+  color: var(--warn);
+}
+
+.bad {
+  color: var(--bad);
+}
+
+.dim {
+  color: var(--text-3);
+}
+
+.running {
+  color: var(--text);
+}
+
+/* Parsed output */
+.parsed {
+  overflow: auto;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.elements {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 0 0.75rem;
+  padding: 0;
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.element {
+  padding: 0.625rem 0.5rem;
+  border-top: 1px solid var(--line);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.clickable:hover {
+  background: var(--hover);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  color: var(--text-3);
+  font-size: 0.8125rem;
+}
+
+.kind {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.kind::first-letter {
+  text-transform: uppercase;
+}
+
+.table,
+.raw {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.table {
+  overflow-x: auto;
+}
+
+.raw {
+  margin: 0;
+  padding: 0.875rem;
+  border-radius: var(--r-m);
+  background: var(--sunken);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Diagrams are drawn for a white page, so they keep one in both themes. */
+.mermaid {
+  margin: 0.5rem 0;
+  padding: 0.75rem;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--paper);
+}
+
+.mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.tableText {
+  color: var(--text-2);
+  white-space: pre-wrap;
+}
+
+.tableWrap + .tableText {
+  margin-top: 0.375rem;
+}
+
+.tableWrap {
+  margin-top: 0.375rem;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  overflow-wrap: normal;
+  white-space: normal;
+}
+
+.grid {
+  width: 100%;
+  background: var(--surface);
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.grid th,
+.grid td {
+  padding: 0.4375rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+/* Wide tables scroll in their box; columns never shrink to single letters. */
+.grid td {
+  min-width: 4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid th {
+  min-width: 6rem;
+  background: var(--sunken);
+  font-weight: 600;
+  vertical-align: bottom;
+}
+
+.grid tbody tr:last-child td {
+  border-bottom: 0;
+}
