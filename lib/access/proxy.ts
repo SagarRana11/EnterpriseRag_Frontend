@@ -35,3 +35,13 @@ export function adminDepartmentsTarget(method: string, parts: string[]): string 
   if (action === "purge" && step === "confirm") return `${base}/purge/confirm`;
   return null;
 }
+
+export function adminUsersTarget(method: string, parts: string[]): string | null {
+  const [id, action, ...rest] = parts;
+  if (id === undefined) return method === "GET" || method === "POST" ? "/admin/users" : null;
+  if (rest.length || !UUID.test(id)) return null;
+  if (action === undefined) return method === "PATCH" ? `/admin/users/${id}` : null;
+  return method === "POST" && action === "reset-password"
+    ? `/admin/users/${id}/reset-password`
+    : null;
+}

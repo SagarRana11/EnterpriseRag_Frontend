@@ -53,6 +53,7 @@ describe("AC-WEBDRIVE-01 connector proxy", () => {
     ["GET", ["folders"], "/connectors/gdrive/folders"],
     ["POST", ["sync"], "/connectors/gdrive/sync"],
     ["POST", ["import"], "/connectors/gdrive/import"],
+    ["GET", ["imports"], "/connectors/gdrive/imports"],
     ["GET", ["browse"], "/connectors/gdrive/browse\\?folder_id=root"],
     ["DELETE", ["folders", UUID], `/connectors/gdrive/folders/${UUID}`],
   ])("%s %j → %s", async (method, path, expected) => {

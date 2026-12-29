@@ -16,6 +16,7 @@ function target(method: string, parts: string[], search: URLSearchParams): strin
     if (head === "auth-url" && method === "GET") return `${base}/auth-url`;
     if (head === "folders" && (method === "GET" || method === "POST")) return `${base}/folders`;
     if (head === "sync" && method === "POST") return `${base}/sync`;
+    if (head === "imports" && method === "GET") return `${base}/imports`;
     if (head === "import" && method === "POST") return `${base}/import`;
     if (head === "browse" && method === "GET") {
       // D-0060 picker: only a valid folder id is passed through.
