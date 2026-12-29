@@ -33,10 +33,39 @@ afterEach(() => {
 });
 
 describe("AC-WEBORCH-04 orchestration page", () => {
-  it("shows no controls to a non-Admin", () => {
+  it.each(["viewer", "contributor", "dept_admin"])(
+    "D-0195: a %s chats in their departments, without steps or sources",
+    async (role) => {
+      access.value = accessValue(memberMe({ hr: role }));
+      session.authFetch.mockImplementation((url) =>
+        Promise.resolve(
+          url === "/api/conversations"
+            ? Response.json({ id: ID }, { status: 201 })
+            : sse([
+                ["step", { name: "searching" }],
+                ["token", { text: "Leave is 24 days." }],
+                ["done", { message_id: "m" }],
+              ]),
+        ),
+      );
+      render(<OrchestrationPage />);
+      fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Leave?" } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      });
+      expect(await screen.findByText("Leave is 24 days.")).toBeTruthy();
+      expect(JSON.parse(String(session.authFetch.mock.calls[1][1]?.body))).toEqual({
+        content: "Leave?",
+      });
+      expect(screen.queryByLabelText("Agent flow")).toBeNull();
+      expect(screen.queryByRole("button", { name: /Show the steps/ })).toBeNull();
+    },
+  );
+
+  it("shows no controls to someone without a department", () => {
     access.value = accessValue(memberMe({}));
     render(<OrchestrationPage />);
-    expect(screen.getByText("Admins only.")).toBeTruthy();
+    expect(screen.getByText(/You have no department yet/)).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 

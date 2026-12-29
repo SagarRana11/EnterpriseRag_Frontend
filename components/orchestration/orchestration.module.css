@@ -3,25 +3,23 @@
   padding: 1.75rem 1.5rem;
 }
 
+/* Same place on the page as the box on Search. */
 .welcome {
+  display: grid;
+  flex: 1;
+  align-content: center;
   width: 100%;
-  max-width: 46rem;
+  max-width: 52rem;
   margin: 0 auto;
-  padding: clamp(2rem, 12vh, 7rem) 1.5rem 2rem;
+  padding: 1.75rem 1.5rem 14vh;
 }
 
-.welcome h2 {
-  margin: 0;
+.welcome > h2 {
+  margin: 0 0 1.25rem;
   font-size: clamp(1.75rem, 4vw, 2.375rem);
   font-weight: 600;
   letter-spacing: -0.032em;
   line-height: 1.12;
-}
-
-.welcome > p {
-  max-width: 38rem;
-  margin: 0.75rem 0 1.5rem;
-  color: var(--text-2);
 }
 
 .examples {
@@ -53,6 +51,11 @@
   grid-template-columns: minmax(0, 1fr) minmax(21rem, 27rem);
   flex: 1;
   min-height: 0;
+}
+
+/* Without the step view the conversation has the whole width. */
+.layout[data-steps="false"] {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .chat {

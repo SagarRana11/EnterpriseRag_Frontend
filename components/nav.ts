@@ -1,9 +1,14 @@
-import { type AppAbility, canUploadAnywhere, isSuperAdmin, type Me } from "@/lib/access/ability";
+import {
+  type AppAbility,
+  canUploadAnywhere,
+  isDeptAdmin,
+  isSuperAdmin,
+  type Me,
+} from "@/lib/access/ability";
 
 import type { IconName } from "./ui/icons";
 
-export type PageKey =
-  "home" | "orchestration" | "search" | "upload" | "drive" | "departments" | "evaluation";
+export type PageKey = "home" | "search" | "upload" | "drive" | "departments" | "evaluation";
 
 // Who a page is for; mirrors the gate inside the page itself (FR-WEBACC-03).
 export type Need = "super" | "upload" | "departments";
@@ -13,26 +18,17 @@ export type NavItem = {
   href: string;
   label: string;
   icon: IconName;
-  group?: "Find answers" | "Manage knowledge";
+  group?: "Manage knowledge";
   needs?: Need;
 };
 
 export const NAV: readonly NavItem[] = [
   { key: "home", href: "/", label: "Home", icon: "home" },
   {
-    key: "orchestration",
-    href: "/orchestration",
-    label: "Assistant",
-    icon: "ask",
-    group: "Find answers",
-    needs: "super",
-  },
-  {
     key: "search",
     href: "/search",
     label: "Search",
     icon: "search",
-    group: "Find answers",
     needs: "super",
   },
   {
@@ -73,7 +69,7 @@ export function navFor(me: Me | null, ability: AppAbility): NavItem[] {
   const allowed: Record<Need, boolean> = {
     super: isSuperAdmin(me),
     upload: canUploadAnywhere(me, ability),
-    departments: isSuperAdmin(me) || !!me?.departments.some((d) => d.role === "dept_admin"),
+    departments: isSuperAdmin(me) || isDeptAdmin(me),
   };
   return NAV.filter((n) => !n.needs || allowed[n.needs]);
 }

@@ -9,13 +9,15 @@ import { useSession } from "@/components/auth/session-provider";
 import { Composer } from "@/components/ui/composer";
 import { Icon } from "@/components/ui/icons";
 import ui from "@/components/ui/ui.module.css";
-import { isSuperAdmin } from "@/lib/access/ability";
+import { canAsk, isSuperAdmin } from "@/lib/access/ability";
 import { type DepartmentScope, scopeField } from "@/lib/access/tags";
+import { download, toMarkdown } from "@/lib/agent/export";
 import { emptyFlow, type Flow, hits, reduce, type TraceHit } from "@/lib/agent/flow";
 import { readSse } from "@/lib/agent/sse";
-import { takeHandOff } from "@/lib/ui/handoff";
+import { onHandOff, takeHandOff } from "@/lib/ui/handoff";
 
 import { AnswerText } from "./answer";
+import { AnswerFeedback } from "./answer-feedback";
 import { FlowView } from "./flow-view";
 import { OUTCOME, seconds } from "./labels";
 import styles from "./orchestration.module.css";
@@ -59,12 +61,17 @@ async function errorText(resp: Response): Promise<string> {
   return `Request failed (${resp.status})`;
 }
 
-// FR-WEBORCH-02/03/06: Admin chat with a live view of every agent step.
+// FR-WEBORCH-02/03/06: chat for every department member (D-0195); a Super Admin also sees a live
+// view of every agent step. Home shows it (D-0204).
 export function OrchestrationPage() {
   const { authFetch } = useSession();
   const access = useAccess();
-  // D-0130/D-0133: a Super Admin chat covers All unless narrowed.
-  const [scope, setScope] = useState<DepartmentScope>("all");
+  // Traces, and with them sources and steps, reach Super Admins only (backend D-0101).
+  const superAdmin = isSuperAdmin(access.me);
+  // D-0130/D-0133: a Super Admin chat covers All unless narrowed; others may not send "all" and
+  // start on every department they belong to.
+  const [chosen, setScope] = useState<DepartmentScope | null>(null);
+  const scope = chosen ?? (superAdmin ? "all" : []);
   const [conversation, setConversation] = useState<string | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [active, setActive] = useState<number | null>(null);
@@ -103,26 +110,31 @@ export function OrchestrationPage() {
   // A question typed on Home, in Search or in the command menu is sent as soon as the page opens.
   const sendRef = useRef<(text: string, within?: DepartmentScope) => Promise<void>>(undefined);
   useEffect(() => {
-    sendRef.current = send;
+    // While an answer is being written the question waits in the box.
+    sendRef.current = busy ? async (text) => setDraft(text) : send;
   });
   const ready = access.status === "ready";
   useEffect(() => {
     if (!ready) return;
-    const t = setTimeout(() => {
+    const take = () => {
       const handed = takeHandOff("ask");
       if (!handed) return;
       if (handed.scope) setScope(handed.scope); // follow-ups stay in the same departments
       void sendRef.current?.(handed.text, handed.scope);
-    }, 0);
-    return () => clearTimeout(t);
+    };
+    const t = setTimeout(take, 0);
+    const stop = onHandOff(take);
+    return () => {
+      clearTimeout(t);
+      stop();
+    };
   }, [ready]);
 
   if (access.status !== "ready") return <AccessPending status={access.status} />;
-  // Traces are Super Admin only (D-0101).
-  if (!isSuperAdmin(access.me)) {
+  if (!canAsk(access.me)) {
     return (
       <div className={styles.blocked}>
-        <p className={ui.empty}>Admins only.</p>
+        <p className={ui.empty}>You have no department yet. Ask a department admin to add you.</p>
       </div>
     );
   }
@@ -215,7 +227,7 @@ export function OrchestrationPage() {
           authFetch={authFetch}
           value={scope}
           onChange={setScope}
-          allowAll
+          allowAll={superAdmin}
           up={turns.length > 0}
         />
         {turns.length > 0 && (
@@ -229,6 +241,17 @@ export function OrchestrationPage() {
             New conversation
           </button>
         )}
+        {turns.length > 0 && (
+          <button
+            type="button"
+            className={`${ui.ghost} ${ui.small}`}
+            onClick={() => download("conversation.md", toMarkdown(turns))}
+            disabled={busy}
+          >
+            <Icon name="download" size={15} />
+            Export
+          </button>
+        )}
       </Composer>
     </div>
   );
@@ -236,11 +259,7 @@ export function OrchestrationPage() {
   if (!flow) {
     return (
       <section className={styles.welcome} aria-label="Conversation">
-        <h2>Ask your documents</h2>
-        <p>
-          Comparisons and questions with several parts take a deeper path: the assistant plans,
-          searches each part and checks its evidence, and you can follow every step.
-        </p>
+        <h2>What do you need to know?</h2>
         {composer}
         <ul className={styles.examples} aria-label="Example questions">
           {EXAMPLES.map((q) => (
@@ -262,16 +281,17 @@ export function OrchestrationPage() {
   }
 
   return (
-    <div className={styles.layout}>
+    <div className={styles.layout} data-steps={superAdmin}>
       <section className={styles.chat} aria-label="Conversation">
         <div className={styles.messages}>
           {turns.map((t, i) => (
             <Exchange
               key={i}
               turn={t}
+              conversationId={conversation}
               live={busy && i === turns.length - 1}
               shown={i === active}
-              onShow={(step) => showSource(i, step)}
+              onShow={superAdmin ? (step) => showSource(i, step) : undefined}
             />
           ))}
           <div ref={endRef} />
@@ -279,55 +299,59 @@ export function OrchestrationPage() {
         {composer}
       </section>
 
-      <section ref={flowRef} className={styles.flowPanel} aria-label="Agent flow">
-        <h2 className={styles.flowTitle}>How it got this answer</h2>
-        <dl className={styles.strip}>
-          <div>
-            <dt>Path</dt>
-            <dd>{path(flow)}</dd>
+      {superAdmin && (
+        <section ref={flowRef} className={styles.flowPanel} aria-label="Agent flow">
+          <h2 className={styles.flowTitle}>How it got this answer</h2>
+          <dl className={styles.strip}>
+            <div>
+              <dt>Path</dt>
+              <dd>{path(flow)}</dd>
+            </div>
+            <div>
+              <dt>Outcome</dt>
+              <dd>
+                {flow.outcome ? (OUTCOME[flow.outcome] ?? flow.outcome) : live ? "Running" : "None"}
+              </dd>
+            </div>
+            <div>
+              <dt>Retries</dt>
+              <dd>{Math.max(0, flow.rounds.length - 1)}</dd>
+            </div>
+            <div>
+              <dt>Time</dt>
+              <dd>
+                {flow.startedAt !== null
+                  ? seconds({ startedAt: flow.startedAt, endedAt: flow.endedAt ?? undefined }, now)
+                  : "0.0 s"}
+              </dd>
+            </div>
+          </dl>
+          <div className={styles.flowBody} data-live={live}>
+            <FlowView
+              flow={flow}
+              now={now}
+              selected={selected}
+              onSelect={(id) => setSelected((cur) => (cur === id ? null : id))}
+            />
           </div>
-          <div>
-            <dt>Outcome</dt>
-            <dd>
-              {flow.outcome ? (OUTCOME[flow.outcome] ?? flow.outcome) : live ? "Running" : "None"}
-            </dd>
-          </div>
-          <div>
-            <dt>Retries</dt>
-            <dd>{Math.max(0, flow.rounds.length - 1)}</dd>
-          </div>
-          <div>
-            <dt>Time</dt>
-            <dd>
-              {flow.startedAt !== null
-                ? seconds({ startedAt: flow.startedAt, endedAt: flow.endedAt ?? undefined }, now)
-                : "0.0 s"}
-            </dd>
-          </div>
-        </dl>
-        <div className={styles.flowBody} data-live={live}>
-          <FlowView
-            flow={flow}
-            now={now}
-            selected={selected}
-            onSelect={(id) => setSelected((cur) => (cur === id ? null : id))}
-          />
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }
 
 function Exchange({
   turn,
+  conversationId,
   live,
   shown,
   onShow,
 }: {
   turn: Turn;
+  conversationId: string | null;
   live: boolean;
   shown: boolean;
-  onShow: (step: string | null) => void;
+  onShow?: (step: string | null) => void;
 }) {
   const { flow, question } = turn;
   const [copied, setCopied] = useState(false);
@@ -357,7 +381,7 @@ function Exchange({
       {!live && !flow.finished && !flow.error && flow.answerText && (
         <p className={ui.notice}>This answer was interrupted and may be incomplete.</p>
       )}
-      {sources.hits.length > 0 && (
+      {onShow && sources.hits.length > 0 && (
         <div className={styles.sources} role="group" aria-label="Sources used">
           {sources.hits.map((h) => (
             <button
@@ -381,7 +405,10 @@ function Exchange({
               {copied ? "Copied" : "Copy"}
             </button>
           )}
-          {!shown && (
+          {conversationId && flow.finished && flow.messageId && (
+            <AnswerFeedback conversationId={conversationId} messageId={flow.messageId} />
+          )}
+          {onShow && !shown && (
             <button
               type="button"
               className={`${ui.ghost} ${ui.small}`}

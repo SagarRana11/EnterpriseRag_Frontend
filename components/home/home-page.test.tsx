@@ -1,82 +1,82 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { accessValue, memberMe, superAdminMe } from "@/lib/access/test-access";
-import { takeHandOff } from "@/lib/ui/handoff";
+import { handOff } from "@/lib/ui/handoff";
 
 import { HomePage } from "./home-page";
 
-const push = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 const session = vi.hoisted(() => ({
   authFetch: vi.fn<(url: string) => Promise<Response>>(),
 }));
 vi.mock("@/components/auth/session-provider", () => ({ useSession: () => session }));
 const access = { value: accessValue(superAdminMe()) };
 vi.mock("@/components/access/access-provider", () => ({ useAccess: () => access.value }));
+vi.mock("@/components/access/department-scope", () => ({ DepartmentScopeSelect: () => null }));
 vi.mock("@/components/health-status", () => ({ HealthStatus: () => null }));
 
-const doc = (id: string, title: string, status: string, updated: string) => ({
-  id,
-  title,
-  source: "upload",
-  active_version_id: null,
-  latest_version: { id: `${id}-v`, status, mime_type: "application/pdf", size_bytes: 1 },
-  updated_at: updated,
-});
-
 beforeEach(() => {
-  push.mockReset();
   access.value = accessValue(superAdminMe());
   session.authFetch.mockReset().mockResolvedValue(Response.json([]));
 });
 
+const answers = (text: string) =>
+  session.authFetch.mockImplementation((url) =>
+    Promise.resolve(
+      url === "/api/conversations"
+        ? Response.json({ id: "c1" }, { status: 201 })
+        : new Response(
+            `event: token\ndata: ${JSON.stringify({ text })}\n\nevent: done\ndata: {"message_id":"m"}\n\n`,
+          ),
+    ),
+  );
+const ask = (text: string) => {
+  const box = screen.getByLabelText("Message");
+  fireEvent.change(box, { target: { value: text } });
+  fireEvent.keyDown(box, { key: "Enter" });
+};
+
 describe("Home", () => {
   it.each([
-    ["Ask", "ask", "/orchestration"],
-    ["Search", "search", "/search"],
-  ] as const)("%s hands the text to its page without putting it in the URL", (name, target, to) => {
+    ["a Super Admin", superAdminMe()],
+    ["a Dept Admin", memberMe({ fin: "dept_admin" })],
+  ])("is only the assistant for %s: no search, no documents", (_, me) => {
+    access.value = accessValue(me);
     render(<HomePage />);
-    if (name === "Search") fireEvent.click(screen.getByRole("button", { name }));
-    const box = screen.getByLabelText("Question or search");
-    fireEvent.change(box, { target: { value: "leave policy" } });
-    fireEvent.keyDown(box, { key: "Enter" });
-    expect(push).toHaveBeenCalledWith(to);
-    expect(takeHandOff(target)?.text).toBe("leave policy");
+    expect(screen.getByLabelText("Message")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
+    expect(session.authFetch).not.toHaveBeenCalled();
   });
 
-  it("shows newest documents first with counts by state", async () => {
-    session.authFetch.mockResolvedValue(
-      Response.json([
-        doc("a", "Old", "ready", "2026-01-01T00:00:00Z"),
-        doc("b", "New", "quarantined", "2026-02-01T00:00:00Z"),
-      ]),
-    );
+  it("AC-WEBORCH-05: answers on Home, then starts over with New conversation", async () => {
+    answers("Leave is 24 days.");
     render(<HomePage />);
-    const items = await screen.findAllByRole("listitem");
-    expect(items.map((i) => i.textContent)).toEqual([
-      expect.stringContaining("New"),
-      expect.stringContaining("Old"),
-    ]);
-    expect(screen.getByText("1 needs attention")).toBeInTheDocument();
+    ask("leave policy");
+    expect(await screen.findByText("Leave is 24 days.")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "New conversation" }));
+    expect(screen.getByRole("heading", { name: "What do you need to know?" })).toBeInTheDocument();
   });
 
-  it("says so when documents cannot be loaded", async () => {
-    session.authFetch.mockResolvedValue(new Response(null, { status: 503 }));
+  it("FR-WEBORCH-07: asks a question from the command menu while Home is open", async () => {
+    answers("From the menu.");
     render(<HomePage />);
-    expect(await screen.findByText(/Could not load your documents/)).toBeInTheDocument();
+    // Let the check for a waiting question on open pass first.
+    await act(() => new Promise((done) => setTimeout(done, 5)));
+    act(() => handOff("ask", "leave policy"));
+    expect(await screen.findByText("From the menu.")).toBeInTheDocument();
   });
 
-  it("shows a contributor the documents but no question box", async () => {
-    access.value = accessValue(memberMe({ fin: "contributor" }));
-    render(<HomePage />);
-    expect(await screen.findByText("Nothing to search yet")).toBeInTheDocument();
-    expect(screen.queryByRole("textbox")).toBeNull();
-    expect(screen.queryByRole("link", { name: "Connect Google Drive" })).toBeNull();
-  });
-
-  it("offers a viewer no controls and makes no calls", () => {
+  it("D-0195: a viewer can ask from Home", async () => {
     access.value = accessValue(memberMe({ fin: "viewer" }));
+    answers("Leave is 24 days.");
+    render(<HomePage />);
+    expect(screen.queryByText("Your account is ready")).toBeNull();
+    ask("leave policy");
+    expect(await screen.findByText("Leave is 24 days.")).toBeInTheDocument();
+  });
+
+  it("offers someone without a department no controls and makes no calls", () => {
+    access.value = accessValue(memberMe({}));
     render(<HomePage />);
     expect(screen.getByText("Your account is ready")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).toBeNull();

@@ -15,9 +15,11 @@ type Command = { id: string; label: string; icon: IconName; run: () => void };
 // ⌘K / Ctrl+K: jump to a page, or ask or search with what was typed.
 export function CommandMenu({
   items,
+  asks,
   onClose,
 }: {
   items: readonly NavItem[];
+  asks: boolean;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -35,27 +37,27 @@ export function CommandMenu({
   const commands: Command[] = items
     .filter((n) => n.label.toLowerCase().includes(typed.toLowerCase()))
     .map((n) => ({ id: n.key, label: n.label, icon: n.icon, run: () => router.push(n.href) }));
-  if (typed && items.some((n) => n.key === "orchestration")) {
-    commands.push(
-      {
-        id: "do-ask",
-        label: `Ask “${typed}”`,
-        icon: "ask",
-        run: () => {
-          handOff("ask", typed);
-          router.push("/orchestration");
-        },
+  if (typed && asks) {
+    commands.push({
+      id: "do-ask",
+      label: `Ask “${typed}”`,
+      icon: "ask",
+      run: () => {
+        handOff("ask", typed);
+        router.push("/");
       },
-      {
-        id: "do-search",
-        label: `Search for “${typed}”`,
-        icon: "search",
-        run: () => {
-          handOff("search", typed);
-          router.push("/search");
-        },
+    });
+  }
+  if (typed && items.some((n) => n.key === "search")) {
+    commands.push({
+      id: "do-search",
+      label: `Search for “${typed}”`,
+      icon: "search",
+      run: () => {
+        handOff("search", typed);
+        router.push("/search");
       },
-    );
+    });
   }
   const current = Math.min(at, commands.length - 1);
   const choose = (c: Command | undefined) => {

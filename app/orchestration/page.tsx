@@ -1,19 +1,6 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { AppShell } from "@/components/app-shell";
-import { AccountHeader } from "@/components/auth/account-header";
-import { RequireSession } from "@/components/auth/require-session";
-import { OrchestrationPage } from "@/components/orchestration/orchestration-page";
-
-export const metadata: Metadata = { title: "Assistant" };
-
+// The assistant is on Home; old links and bookmarks still arrive there.
 export default function Page() {
-  return (
-    <RequireSession>
-      <AppShell active="orchestration">
-        <AccountHeader title="Assistant" />
-        <OrchestrationPage />
-      </AppShell>
-    </RequireSession>
-  );
+  redirect("/");
 }

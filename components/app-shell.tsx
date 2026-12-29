@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react
 
 import { useAccess } from "@/components/access/access-provider";
 import { Brand } from "@/components/auth/brand";
+import { canAsk } from "@/lib/access/ability";
 import { toggleTheme } from "@/lib/ui/theme";
 
 import styles from "./app-shell.module.css";
@@ -13,7 +14,7 @@ import { type NavItem, navFor, type PageKey } from "./nav";
 import { Icon } from "./ui/icons";
 import ui from "./ui/ui.module.css";
 
-const GROUPS = ["Find answers", "Manage knowledge"] as const;
+const GROUPS = ["Manage knowledge"] as const;
 
 const never = () => () => undefined;
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
@@ -108,7 +109,7 @@ export function AppShell({ children, active = "home" }: { children: ReactNode; a
         </button>
       </nav>
       <main className={styles.main}>{children}</main>
-      {menu && <CommandMenu items={items} onClose={() => setMenu(false)} />}
+      {menu && <CommandMenu items={items} asks={canAsk(me)} onClose={() => setMenu(false)} />}
     </div>
   );
 }
