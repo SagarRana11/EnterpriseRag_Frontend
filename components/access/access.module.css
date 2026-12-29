@@ -207,3 +207,23 @@
   gap: 0.375rem;
   font-size: 0.875rem;
 }
+
+/* Where new files go, once a department is open. */
+.destination {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--pine);
+}
+
+.destination p {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.destination strong {
+  color: var(--text);
+  font-weight: 600;
+}

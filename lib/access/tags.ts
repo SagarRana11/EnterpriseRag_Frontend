@@ -37,3 +37,10 @@ export function scopeField(scope: DepartmentScope): { departments?: string[] | "
   if (scope === "all") return { departments: "all" };
   return scope.length ? { departments: scope } : {};
 }
+
+// Backend policy.csv (BR-ACC-01), in plain words.
+export const READERS: Record<Classification, string> = {
+  public: "Every member of these departments can read it.",
+  internal: "Every member of these departments can read it.",
+  confidential: "Only department admins and Super Admins can read it.",
+};

@@ -1,22 +1,6 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { AppShell } from "@/components/app-shell";
-import { AccountHeader } from "@/components/auth/account-header";
-import { RequireSession } from "@/components/auth/require-session";
-import { UploadReport } from "@/components/upload/upload-report";
-
-export const metadata: Metadata = { title: "Upload" };
-
+// Upload is part of Documents (spec 016); old links and bookmarks still arrive there.
 export default function Page() {
-  return (
-    <RequireSession>
-      <AppShell active="upload">
-        <AccountHeader
-          title="Upload"
-          description="Add documents and follow each one through its checks."
-        />
-        <UploadReport />
-      </AppShell>
-    </RequireSession>
-  );
+  redirect("/documents");
 }

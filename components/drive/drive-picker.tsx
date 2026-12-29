@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { DialogActions } from "@/components/ui/dialog";
 import { FileGlyph } from "@/components/ui/file-glyph";
 import { Icon } from "@/components/ui/icons";
 import ui from "@/components/ui/ui.module.css";
@@ -19,7 +20,6 @@ export interface DriveItem {
   modified_time: string;
 }
 type Crumb = { id: string; name: string };
-type Notify = (kind: "ok" | "error", text: string) => void;
 type AuthFetch = (input: string, init?: RequestInit) => Promise<Response>;
 type View = "grid" | "list";
 
@@ -45,13 +45,24 @@ function ItemIcon({ item }: { item: DriveItem }) {
 // D-0060: Finder-style browser for the connected Drive; pick files to import.
 export function DrivePicker({
   authFetch,
-  notify,
-  onAddFolder,
+  mode,
+  goesTo,
+  busy = false,
+  onSyncFolder,
+  onImported,
+  onError,
   tags,
 }: {
   authFetch: AuthFetch;
-  notify: Notify;
-  onAddFolder?: (folderId: string) => void;
+  // Import single files, or choose one folder to keep in sync.
+  mode: "files" | "folder";
+  // The chosen departments, in words.
+  goesTo: string;
+  busy?: boolean;
+  onSyncFolder: (folderId: string) => void;
+  // File names by Drive id, once the import is queued.
+  onImported: (files: ReadonlyMap<string, string>) => void;
+  onError: (text: string | null) => void;
   tags: AccessTags;
 }) {
   const [path, setPath] = useState<Crumb[]>([{ id: "root", name: "My Drive" }]);
@@ -119,6 +130,7 @@ export function DrivePicker({
 
   const importPicked = async () => {
     setImporting(true);
+    onError(null);
     try {
       const resp = await authFetch("/api/connectors/gdrive/import", {
         method: "POST",
@@ -129,15 +141,10 @@ export function DrivePicker({
           classification: tags.classification,
         }),
       });
-      if (resp.ok) {
-        notify(
-          "ok",
-          `Import of ${picked.size} file(s) queued. Documents appear below as they are processed.`,
-        );
-        setPicked(new Map());
-      } else {
-        notify("error", "Import failed to start.");
-      }
+      if (resp.ok) onImported(picked);
+      else onError("The import did not start. Try again.");
+    } catch {
+      onError("Could not reach the server. Try again.");
     } finally {
       setImporting(false);
     }
@@ -148,20 +155,11 @@ export function DrivePicker({
     .slice()
     .sort((a, b) => Number(b.is_folder) - Number(a.is_folder) || a.name.localeCompare(b.name));
 
-  return (
-    <section aria-label="Browse Drive">
-      <div className={ui.sectionHead}>
-        <h2>Browse Drive</h2>
-        <button
-          className={ui.button}
-          type="button"
-          disabled={importing || picked.size === 0 || !tagsReady(tags)}
-          onClick={() => void importPicked()}
-        >
-          Import selected ({picked.size})
-        </button>
-      </div>
+  const count = picked.size === 1 ? "1 file" : `${picked.size} files`;
+  const to = goesTo && ` to ${goesTo}`;
 
+  return (
+    <section className={styles.browse} aria-label="Browse Drive">
       <div className={styles.finder}>
         <div className={styles.toolbar}>
           <div className={styles.navBtns}>
@@ -226,16 +224,6 @@ export function DrivePicker({
               <Icon name="list" />
             </button>
           </div>
-          {onAddFolder && current.id !== "root" && (
-            <button
-              type="button"
-              className={`${ui.secondary} ${ui.small}`}
-              disabled={!tagsReady(tags)}
-              onClick={() => onAddFolder(current.id)}
-            >
-              Sync this folder
-            </button>
-          )}
         </div>
 
         <div className={styles.pane}>
@@ -248,18 +236,19 @@ export function DrivePicker({
           ) : (
             <ul className={view === "grid" ? styles.grid : styles.rows}>
               {shown.map((item) => {
-                const selected = picked.has(item.id);
+                const selected = mode === "files" && picked.has(item.id);
                 const cls = [
                   styles.tile,
                   selected ? styles.selected : "",
-                  !item.is_folder && !item.supported ? styles.disabled : "",
+                  !item.is_folder && (mode === "folder" || !item.supported) ? styles.disabled : "",
                 ].join(" ");
                 return (
                   <li key={item.id} className={cls}>
-                    {item.is_folder ? (
+                    {item.is_folder || mode === "folder" ? (
                       <button
                         type="button"
                         className={styles.tileHit}
+                        disabled={!item.is_folder}
                         onClick={() => open(item)}
                         title={item.name}
                       >
@@ -292,7 +281,36 @@ export function DrivePicker({
           )}
         </div>
       </div>
-      {picked.size >= MAX_PICK && <p className={ui.muted}>Up to {MAX_PICK} files per import.</p>}
+      <DialogActions>
+        <p className={styles.summary} aria-live="polite">
+          {mode === "files"
+            ? picked.size === 0
+              ? "No files selected."
+              : `${count} selected${picked.size >= MAX_PICK ? ", the most for one import" : ""}.`
+            : current.id === "root"
+              ? "Open the folder you want to keep in sync."
+              : `Everything in “${current.name}” and its subfolders is added.`}
+        </p>
+        {mode === "files" ? (
+          <button
+            className={ui.button}
+            type="button"
+            disabled={importing || picked.size === 0 || !tagsReady(tags)}
+            onClick={() => void importPicked()}
+          >
+            {picked.size === 0 ? "Import files" : `Import ${count}${to}`}
+          </button>
+        ) : (
+          <button
+            className={ui.button}
+            type="button"
+            disabled={busy || current.id === "root" || !tagsReady(tags)}
+            onClick={() => onSyncFolder(current.id)}
+          >
+            {current.id === "root" ? "Sync folder" : `Sync “${current.name}”${to}`}
+          </button>
+        )}
+      </DialogActions>
     </section>
   );
 }

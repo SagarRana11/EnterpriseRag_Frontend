@@ -3,15 +3,12 @@
 import { useEffect, useState } from "react";
 
 import { useSession } from "@/components/auth/session-provider";
+import { FilePreview } from "@/components/documents/file-preview";
 
 import styles from "./workspace.module.css";
 
 type Loaded =
-  | { state: "loading" }
-  | { state: "error" }
-  | { state: "ready"; url: string; type: string; text?: string };
-
-const TEXT_TYPES = /^text\/(plain|markdown|csv)|application\/json/;
+  { state: "loading" } | { state: "error" } | { state: "ready"; url: string; blob: Blob };
 
 // Right pane: the stored original, fetched with the session token (not a bare link).
 export function DocumentViewer({
@@ -38,9 +35,7 @@ export function DocumentViewer({
         const blob = await resp.blob();
         if (!alive) return;
         url = URL.createObjectURL(blob);
-        const type = blob.type || "application/octet-stream";
-        const text = TEXT_TYPES.test(type) ? await blob.text() : undefined;
-        if (alive) setDoc({ state: "ready", url, type, text });
+        setDoc({ state: "ready", url, blob });
       } catch {
         if (alive) setDoc({ state: "error" });
       }
@@ -55,27 +50,19 @@ export function DocumentViewer({
   if (doc.state === "loading") body = <div className={styles.viewerEmpty}>Loading document…</div>;
   else if (doc.state === "error")
     body = <div className={styles.viewerEmpty}>Original document unavailable.</div>;
-  else if (doc.type === "application/pdf")
-    body = (
-      <iframe
-        key={page ?? 0}
-        className={styles.frame}
-        title={`Original: ${name}`}
-        src={`${doc.url}#toolbar=0&navpanes=0&scrollbar=1&view=FitH&page=${page ?? 1}`}
-      />
-    );
-  else if (doc.type.startsWith("image/"))
-    // eslint-disable-next-line @next/next/no-img-element
-    body = <img className={styles.image} src={doc.url} alt={name} />;
-  else if (doc.text !== undefined) body = <pre className={styles.textDoc}>{doc.text}</pre>;
   else
     body = (
-      <div className={styles.viewerEmpty}>
-        <p>No inline preview for this file type.</p>
-        <a className={styles.download} href={doc.url} download={name}>
-          Download original
-        </a>
-      </div>
+      <FilePreview
+        name={name}
+        type={doc.blob.type}
+        blob={doc.blob}
+        page={page}
+        fallback={
+          <a className={styles.download} href={doc.url} download={name}>
+            Download original
+          </a>
+        }
+      />
     );
 
   return (

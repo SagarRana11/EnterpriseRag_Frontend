@@ -9,6 +9,7 @@ import {
   type Classification,
   type Department,
   MAX_DEPARTMENTS,
+  READERS,
   taggable,
 } from "@/lib/access/tags";
 
@@ -20,11 +21,11 @@ interface Props {
   authFetch: (url: string, init?: RequestInit) => Promise<Response>;
   value: AccessTags;
   onChange: (tags: AccessTags) => void;
-  hint?: string;
+  legend?: string;
 }
 
 // FR-WEBACC-01/02: departments and classification a new document is filed under.
-export function AccessTagsPicker({ authFetch, value, onChange, hint }: Props) {
+export function AccessTagsPicker({ authFetch, value, onChange, legend = "File under" }: Props) {
   const { me, ability } = useAccess();
   const [loaded, setLoaded] = useState<Department[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -70,8 +71,7 @@ export function AccessTagsPicker({ authFetch, value, onChange, hint }: Props) {
 
   return (
     <fieldset className={styles.tags}>
-      <legend className={styles.legend}>File under</legend>
-      {hint && <p className={ui.muted}>{hint}</p>}
+      <legend className={styles.legend}>{legend}</legend>
       {failed && (
         <p role="alert" className={ui.alert}>
           Could not load departments.
@@ -119,10 +119,3 @@ export function AccessTagsPicker({ authFetch, value, onChange, hint }: Props) {
     </fieldset>
   );
 }
-
-// Backend policy.csv (BR-ACC-01), in plain words.
-const READERS: Record<Classification, string> = {
-  public: "Every member of these departments can read it.",
-  internal: "Every member of these departments can read it.",
-  confidential: "Only department admins and Super Admins can read it.",
-};

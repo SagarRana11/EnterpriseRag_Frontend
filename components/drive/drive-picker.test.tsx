@@ -20,15 +20,30 @@ const folder = (id: string, name: string) => ({
 
 const TAGS = { departmentIds: ["d1"], classification: "internal" as const };
 
-function setup(routes: Record<string, () => Response>, tags = TAGS) {
+function setup(
+  routes: Record<string, () => Response>,
+  tags = TAGS,
+  mode: "files" | "folder" = "files",
+) {
   const authFetch = vi.fn((url: string, init?: RequestInit) =>
     Promise.resolve(
       routes[`${init?.method ?? "GET"} ${url}`]?.() ?? Response.json([], { status: 200 }),
     ),
   );
-  const notify = vi.fn();
-  render(<DrivePicker authFetch={authFetch} notify={notify} tags={tags} />);
-  return { authFetch, notify };
+  const onImported = vi.fn();
+  const onSyncFolder = vi.fn();
+  render(
+    <DrivePicker
+      authFetch={authFetch}
+      mode={mode}
+      goesTo={tags.departmentIds.length ? "HR" : ""}
+      onImported={onImported}
+      onSyncFolder={onSyncFolder}
+      onError={vi.fn()}
+      tags={tags}
+    />,
+  );
+  return { authFetch, onImported, onSyncFolder };
 }
 
 describe("D-0060 Drive picker", () => {
@@ -47,23 +62,39 @@ describe("D-0060 Drive picker", () => {
   });
 
   it("imports only picked supported files", async () => {
-    const { authFetch, notify } = setup({
+    const { authFetch, onImported } = setup({
       "GET /api/connectors/gdrive/browse?folder_id=root": () =>
         Response.json([file("f1", "a.pdf"), file("p1", "b.png", false)]),
       "POST /api/connectors/gdrive/import": () => Response.json({ queued: true }, { status: 202 }),
     });
     expect(await screen.findByLabelText(/b\.png/)).toBeDisabled();
-    const importBtn = screen.getByRole("button", { name: "Import selected (0)" });
+    const importBtn = screen.getByRole("button", { name: "Import files" });
     expect(importBtn).toBeDisabled();
     fireEvent.click(screen.getByLabelText("a.pdf"));
-    fireEvent.click(screen.getByRole("button", { name: "Import selected (1)" }));
-    await waitFor(() => expect(notify).toHaveBeenCalledWith("ok", expect.stringMatching(/queued/)));
+    fireEvent.click(screen.getByRole("button", { name: "Import 1 file to HR" }));
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith(new Map([["f1", "a.pdf"]])));
     const post = authFetch.mock.calls.find(([, i]) => i?.method === "POST");
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({
       file_ids: ["f1"],
       department_ids: ["d1"],
       classification: "internal",
     });
+  });
+
+  it("FR-WEBDEPT-03 folder mode syncs the open folder, never the whole Drive", async () => {
+    const { onSyncFolder } = setup(
+      {
+        "GET /api/connectors/gdrive/browse?folder_id=root": () =>
+          Response.json([folder("sub", "Reports"), file("f1", "a.pdf")]),
+      },
+      TAGS,
+      "folder",
+    );
+    expect(screen.getByRole("button", { name: "Sync folder" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: /a\.pdf/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: /Reports/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Sync “Reports” to HR" }));
+    expect(onSyncFolder).toHaveBeenCalledWith("sub");
   });
 
   it("shows an error when a folder cannot be loaded", async () => {
@@ -83,6 +114,6 @@ describe("D-0060 Drive picker", () => {
       { departmentIds: [], classification: "internal" },
     );
     fireEvent.click(await screen.findByLabelText("a.pdf"));
-    expect(screen.getByRole("button", { name: "Import selected (1)" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Import 1 file" })).toBeDisabled();
   });
 });

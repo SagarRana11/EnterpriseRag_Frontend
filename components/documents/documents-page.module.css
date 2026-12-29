@@ -1,0 +1,418 @@
+.page {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+  padding: 1.5rem 1.5rem 3rem;
+}
+
+.page > * {
+  min-width: 0;
+}
+
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.375rem;
+}
+
+.note,
+.problem {
+  display: block;
+  color: var(--text-3);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.problem {
+  color: var(--bad);
+}
+
+/* Documents */
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.table th {
+  padding: 0.375rem 0.75rem;
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--text-3);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.table td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.table :is(th, td):first-child {
+  padding-left: 0.25rem;
+}
+
+/* The name takes what the other columns leave. */
+.table th:first-child {
+  width: 100%;
+}
+
+.table tbody tr:hover {
+  background: var(--sunken);
+}
+
+.docName {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 12rem;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-weight: 500;
+  white-space: normal;
+}
+
+.nameLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nameLink:hover {
+  color: var(--pine);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.table .access {
+  min-width: 11rem;
+  white-space: normal;
+}
+
+.table .actions {
+  text-align: right;
+}
+
+/* One open document */
+.detail {
+  display: grid;
+  gap: 1rem;
+}
+
+.detail > * {
+  min-width: 0;
+}
+
+.detailHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.detailHead h2 {
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+/* Focused by the page when it opens, not a control. */
+.detailHead h2:focus {
+  outline: none;
+}
+
+/* Synced folders */
+.synced {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.synced .account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem 0.625rem 1rem;
+}
+
+.who {
+  display: grid;
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.who strong {
+  font-weight: 600;
+}
+
+.folders {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.folders li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.875rem;
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-3);
+}
+
+.folderName {
+  display: grid;
+  flex: 1 1 12rem;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.folderName strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.folderName code {
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+}
+
+.folderName .folderTo {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.explain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.explain p {
+  flex: 1 1 18rem;
+  max-width: 38rem;
+  margin: 0;
+  color: var(--text-2);
+}
+
+.unplaced {
+  margin: 1rem 0 0;
+  color: var(--text-3);
+  font-size: 0.875rem;
+}
+
+/* Add documents */
+.modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.625rem;
+}
+
+.mode {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-m);
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.mode:hover {
+  background: var(--hover);
+}
+
+.mode:has(input:checked) {
+  border-color: var(--pine);
+  color: var(--pine);
+  background: var(--pine-soft);
+}
+
+.mode:has(input:focus-visible) {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+}
+
+.mode > span {
+  display: grid;
+  align-content: start;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.mode strong {
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.625rem;
+}
+
+.link label {
+  flex: 1 1 18rem;
+}
+
+.link button {
+  min-height: 2.5rem;
+}
+
+.drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-m);
+  background: var(--sunken);
+}
+
+.drop strong {
+  font-weight: 600;
+}
+
+.drop p {
+  margin: 0;
+}
+
+.drop label {
+  position: relative;
+}
+
+.drop label:focus-within {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+}
+
+.held {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.held li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.held li > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.connect {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.connect p {
+  margin: 0;
+  color: var(--text-2);
+}
+
+/* Files are over the window: the whole page takes them. */
+.over {
+  position: fixed;
+  z-index: 20;
+  inset: 0.5rem;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--pine);
+  border-radius: var(--r-l);
+  color: var(--pine);
+  background: color-mix(in srgb, var(--pine-soft) 92%, transparent);
+  font-size: 1.25rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  /* Each document in a block: name, then its state, access and actions. */
+  .table thead {
+    display: none;
+  }
+
+  .table,
+  .table tbody {
+    display: block;
+  }
+
+  .table tr {
+    display: grid;
+    gap: 0.375rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .table td,
+  .table td:first-child {
+    padding: 0;
+    border: 0;
+  }
+
+  .table td:not(:first-child) {
+    padding-left: 2.5rem;
+  }
+
+  .table td:empty {
+    display: none;
+  }
+
+  .table .actions {
+    padding-left: 1.875rem;
+    text-align: left;
+  }
+
+  .page {
+    padding: 1rem 1rem 2rem;
+  }
+
+  .folders li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .folders li p,
+  .folders li > span:last-of-type {
+    grid-area: 2 / 2;
+  }
+
+  .folders li button {
+    grid-area: 1 / 3;
+  }
+}

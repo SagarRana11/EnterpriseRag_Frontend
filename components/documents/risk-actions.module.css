@@ -1,0 +1,31 @@
+.risk {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+}
+
+.reason {
+  flex: 1 1 16rem;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+/* The buttons wrap under the reason; their text lines up with it. */
+@media (max-width: 640px) {
+  .actions {
+    margin-left: -0.625rem;
+  }
+}

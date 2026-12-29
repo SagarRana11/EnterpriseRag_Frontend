@@ -9,8 +9,7 @@ import {
 
 import type { IconName } from "./ui/icons";
 
-export type PageKey =
-  "home" | "search" | "upload" | "drive" | "departments" | "users" | "evaluation";
+export type PageKey = "home" | "search" | "documents" | "departments" | "users" | "evaluation";
 
 // Who a page is for; mirrors the gate inside the page itself (FR-WEBACC-03).
 export type Need = "super" | "search" | "upload" | "departments";
@@ -34,20 +33,12 @@ export const NAV: readonly NavItem[] = [
     needs: "search",
   },
   {
-    key: "upload",
-    href: "/upload",
-    label: "Upload",
-    icon: "upload",
-    group: "Manage knowledge",
-    needs: "upload",
-  },
-  {
-    key: "drive",
-    href: "/drive",
-    label: "Google Drive",
+    key: "documents",
+    href: "/documents",
+    label: "Documents",
     icon: "drive",
     group: "Manage knowledge",
-    needs: "super",
+    needs: "upload",
   },
   {
     key: "departments",

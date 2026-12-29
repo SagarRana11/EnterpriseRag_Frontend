@@ -92,7 +92,7 @@ export function DepartmentsAdmin() {
 
   useEffect(() => {
     if (access.status !== "ready") return;
-    // Deferred like drive-admin: state changes only in async callbacks.
+    // Deferred like the documents list: state changes only in async callbacks.
     const first = setTimeout(() => void load(), 0);
     return () => clearTimeout(first);
   }, [access.status, load]);
