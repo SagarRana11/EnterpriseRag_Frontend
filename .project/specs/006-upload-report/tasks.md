@@ -30,3 +30,15 @@ Plan: [upload check report plan](../../../../backend/docs/superpowers/plans/2026
   - Output: app/api/documents/[id]/versions/[versionId]/parsed/route.ts, components/upload/parsed-view.tsx, upload-report.tsx, tests
   - Verify: make verify (RAG_FRONTEND)
   - Evidence: 2026-12-10. Proxy route with UUID guards; ParsedView (counts, elements with kind/page/section, raw JSON toggle); button only when parsing passed; load error shown. Tests: route 2, component 2; 200-element pages with "Show more". lint, typecheck, 121 tests pass. Evaluator PASS (batch with backend 015).
+- [~] WebUpload/document-stage/005 Show how far each document is (D-0174)
+  - Covers: FR-WEBUPLOAD-10, BR-WEBUPLOAD-03, AC-WEBUPLOAD-07, AC-WEBUPLOAD-08
+  - Depends on: backend Chunking/list-index-state/014
+  - Output: lib/upload/stage.ts, components/upload/{upload-report,pipeline-workspace}.tsx, tests
+  - Verify: make verify
+  - Evidence: 2026-12-24. 278 tests passed (stage 12, upload page AC-WEBUPLOAD-08), lint, typecheck, format pass. Not looked at in a browser. Pending: Evaluator.
+- [~] WebUpload/live-checks/006 Show the running check (D-0208)
+  - Covers: FR-WEBUPLOAD-13, AC-WEBUPLOAD-09
+  - Depends on: backend Ingestion/live-checks/017
+  - Output: components/upload/{check-list,document-card}.tsx, lib/upload/stage.ts, components/ui/ui.module.css, tests
+  - Verify: make verify
+  - Evidence: 2026-12-29. 397 tests passed, lint, typecheck and format pass. Not looked at in a browser. Pending: Evaluator.

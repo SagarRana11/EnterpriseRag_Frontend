@@ -24,7 +24,7 @@ Answer generation or chat (Agent L1), saved queries or history beyond the page s
 ## Functional requirements
 
 - FR-WEBSEARCH-01: `POST /api/retrieval/search` forwards the JSON body to the backend with only the `Authorization` header and relays status and body (spec 005/006 pattern); 401 without a token; timeout 10 s (rerank and embedding are remote calls).
-- FR-WEBSEARCH-02: `/search` requires a session; non-Admins see "Admins only" and no controls.
+- FR-WEBSEARCH-02: `/search` requires a session; everyone except Super Admins and Dept Admins sees "Admins only" and no controls. A Dept Admin can choose among the departments they administer and Org-wide, without "All" (D-0195).
 - FR-WEBSEARCH-03: Form: query (required, 1..2000 chars, counter), optional source filter (any | upload | gdrive), optional document ids (comma or newline separated UUIDs, validated client-side); Enter or "Search" submits; the button is disabled while a request runs.
 - FR-WEBSEARCH-04: Results list in rank order: rank, chunk text, citation (title, filename, version, section path, pages; timestamps when present) and scores (fused, rerank, MMR rank). Long text is clamped with "Show more".
 - FR-WEBSEARCH-05: A banner lists `degraded` stages in plain words (dense search, rerank, diversity), and shows the request time measured in the browser.
@@ -41,7 +41,7 @@ Answer generation or chat (Agent L1), saved queries or history beyond the page s
 - AC-WEBSEARCH-01: The proxy forwards Authorization and body, relays status, returns 401 without a token.
 - AC-WEBSEARCH-02: Empty query, > 2000 chars or a bad UUID shows an error without a request.
 - AC-WEBSEARCH-03: A result shows each hit's text, citation and scores in order, and the degraded banner when the backend reports one.
-- AC-WEBSEARCH-04: Non-Admin sees no controls.
+- AC-WEBSEARCH-04: Viewers and contributors see no controls; a Dept Admin searches and never sends "all" (D-0195).
 - AC-WEBSEARCH-05: 503 and empty results show their messages; a recent query re-runs.
 
 ## Status

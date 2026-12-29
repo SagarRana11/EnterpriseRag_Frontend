@@ -1,8 +1,8 @@
 # Spec: Answer feedback
 
 Feature code: WEBFB
-Status: Draft
-Approved by: -
+Status: Approved
+Approved by: owner-delegated (D-0178)
 Related ADRs: -
 
 ## Objective
@@ -44,5 +44,5 @@ Proxy and rating buttons on `/orchestration`.
 
 ## Open questions
 
-1. The chat page is Super Admin only (`components/orchestration/orchestration-page.tsx:120`), so only Super Admins could rate answers, although the backend accepts any signed-in owner. Ship it there now, or open a chat to other roles first? TBD - Requires confirmation.
-2. Is a comment on thumbs-down wanted? It needs a backend change first. TBD - Requires confirmation.
+1. The chat page is Super Admin only (`components/orchestration/orchestration-page.tsx:120`), so only Super Admins could rate answers, although the backend accepts any signed-in owner. Decided (D-0178): shipped on this page; who may open the chat is unchanged.
+2. Is a comment on thumbs-down wanted? Decided (D-0178): not now; the backend has no field for it.

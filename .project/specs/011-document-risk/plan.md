@@ -1,6 +1,6 @@
 # Plan: Document risk and quarantine actions (WEBRISK)
 
-Status: Draft
+Status: Approved (D-0178)
 
 - Proxies: `app/api/documents/[id]/versions/[versionId]/quarantine/route.ts` and `quarantine-decision/route.ts`, using `forwardJson` and `UUID` from `lib/access/proxy.ts`.
 - lib: extend `DocumentRow` in `lib/documents.ts` with the risk fields; add `awaitingReview(version)` there.

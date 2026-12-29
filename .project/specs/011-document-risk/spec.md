@@ -1,8 +1,8 @@
 # Spec: Document risk and quarantine actions
 
 Feature code: WEBRISK
-Status: Draft
-Approved by: -
+Status: Approved
+Approved by: owner-delegated (D-0178)
 Related ADRs: -
 
 ## Objective
@@ -20,7 +20,7 @@ Show the prompt-injection risk of a document and let its managers act on it. Bac
 
 ## Scope
 
-`/upload` report cards, the document list on `/drive`, and the original-document pane.
+`/upload` report cards and the original-document pane.
 
 ## Functional requirements
 
@@ -53,6 +53,6 @@ Show the prompt-injection risk of a document and let its managers act on it. Bac
 
 ## Open questions
 
-1. Spec 006 lists the quarantine decision as non-scope. Add approve and reject here (FR-WEBRISK-04), or offer only "Quarantine"? TBD - Requires confirmation.
-2. Is a security events page wanted (kinds `ingestion_injection`, `flag`, `quarantine` and the chat rails)? TBD - Requires confirmation.
-3. Actions on `/upload` only, or on `/drive` too? Dept Admins cannot open `/drive`. TBD - Requires confirmation.
+1. Spec 006 lists the quarantine decision as non-scope. Add approve and reject here (FR-WEBRISK-04), or offer only "Quarantine"? Decided (D-0178): all three, so nothing gets stuck in quarantine.
+2. Is a security events page wanted (kinds `ingestion_injection`, `flag`, `quarantine` and the chat rails)? Decided (D-0178): not in this spec.
+3. Actions on `/upload` only, or on `/drive` too? Dept Admins cannot open `/drive`. Decided (D-0178): `/upload` only; it lists Drive documents too.

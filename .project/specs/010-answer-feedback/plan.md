@@ -1,6 +1,6 @@
 # Plan: Answer feedback (WEBFB)
 
-Status: Draft
+Status: Approved (D-0178)
 
 - Proxy: `app/api/conversations/[id]/messages/[messageId]/feedback/route.ts` (PUT), using `forwardJson` and `UUID` from `lib/access/proxy.ts`.
 - Component: `components/orchestration/answer-feedback.tsx`, rendered in the actions row of `Exchange` (`orchestration-page.tsx:374`). `Exchange` needs the conversation id as a prop.
