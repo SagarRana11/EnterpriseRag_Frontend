@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useSession } from "@/components/auth/session-provider";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import ui from "@/components/ui/ui.module.css";
-import { awaitingReview, type VersionRisk } from "@/lib/documents";
+import { riskOpen, type VersionRisk } from "@/lib/documents";
 
 import styles from "./risk-actions.module.css";
 
@@ -38,6 +38,10 @@ const TEXT: Record<Action, { title: string; body: string; button: string; busy: 
   },
 };
 
+// FR-WEBPII-11
+const THEN_REVIEW =
+  "Its personal data is reviewed next, and people can search it after that. Approve it only if the flagged text is harmless.";
+
 function failure(status: number): string {
   if (status === 403) return "You are not allowed to do that.";
   if (status === 404) return "This document is gone, or you can no longer open it.";
@@ -51,6 +55,7 @@ export function RiskActions({
   versionId,
   risk,
   canManage,
+  reviewOn = false,
   onChanged,
 }: {
   name: string;
@@ -58,6 +63,8 @@ export function RiskActions({
   versionId: string;
   risk: VersionRisk;
   canManage: boolean;
+  // A review of personal data comes before search (backend spec 023).
+  reviewOn?: boolean;
   // Loads the document again, so the card shows what the backend says now.
   // False when that failed.
   onChanged: () => Promise<boolean>;
@@ -67,16 +74,18 @@ export function RiskActions({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [moved, setMoved] = useState(false);
+  const [next, setNext] = useState(false);
   // The state that could not be loaded again; the next poll replaces it.
   const [outdated, setOutdated] = useState<VersionRisk | null>(null);
   const stale = outdated === risk;
 
-  const review = awaitingReview(risk);
+  const review = riskOpen(risk);
   const held = risk.status === "quarantined";
 
   const ask = (action: Action) => {
     setError(null);
     setMoved(false);
+    setNext(false);
     setOutdated(null);
     setAsking(action);
   };
@@ -100,6 +109,11 @@ export function RiskActions({
         setError(failure(resp.status));
         return;
       }
+      const said =
+        action === "approve" && resp.ok
+          ? ((await resp.json().catch(() => null)) as { status?: string } | null)
+          : null;
+      setNext(said?.status === "awaiting_review");
       const loaded = await onChanged();
       setOutdated(loaded ? null : risk);
       setMoved(loaded && resp.status === 409);
@@ -111,7 +125,7 @@ export function RiskActions({
     }
   };
 
-  if (!review && !held && !moved && !stale) return null;
+  if (!review && !held && !moved && !next && !stale) return null;
   const button = (action: Action) => (
     <button
       type="button"
@@ -146,6 +160,11 @@ export function RiskActions({
           Someone changed this document in the meantime. This is its current state.
         </p>
       )}
+      {next && !held && (
+        <p className={ui.success} role="status">
+          Approved. The review of its personal data comes next; people can search it after that.
+        </p>
+      )}
       {!stale && (review || held) && (
         <div className={styles.row}>
           <span className={ui.status} data-tone={held ? "bad" : "warn"}>
@@ -172,7 +191,7 @@ export function RiskActions({
           <p>
             <strong>{name}</strong>
           </p>
-          <p>{TEXT[asking].body}</p>
+          <p>{asking === "approve" && reviewOn ? THEN_REVIEW : TEXT[asking].body}</p>
           {error && (
             <p className={ui.alert} role="alert">
               {error}

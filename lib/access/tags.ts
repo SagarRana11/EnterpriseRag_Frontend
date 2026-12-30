@@ -14,6 +14,8 @@ export interface Department {
 export interface AccessTags {
   departmentIds: string[];
   classification: Classification;
+  // FR-WEBPII-04: only while the review step is on.
+  categoryId?: string;
 }
 
 export const MAX_DEPARTMENTS = 20; // backend FR-ACC-08 (1..20)

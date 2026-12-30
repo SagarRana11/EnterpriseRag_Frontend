@@ -18,6 +18,7 @@ export type StoredDocument = Omit<Progress, "latest_version"> & {
   updated_at?: string;
   department_ids?: string[];
   classification?: Classification;
+  category_id?: string | null;
   latest_version:
     | (Omit<VersionRisk, "status"> &
         NonNullable<Progress["latest_version"]> & {
@@ -180,6 +181,7 @@ export function useDocuments(
     // FR-WEBACC-01: backend FR-ACC-08 requires 1..20 departments.
     for (const id of tags.departmentIds) form.append("departments", id);
     form.append("classification", tags.classification);
+    if (tags.categoryId) form.append("category", tags.categoryId);
     try {
       const resp = await authFetch("/api/documents", { method: "POST", body: form });
       if (!resp.ok) {

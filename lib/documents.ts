@@ -10,7 +10,7 @@ export interface VersionRisk {
 }
 
 // FR-WEBRISK-02: after an approval the risk stays `suspicious`, but a quarantine reason is kept.
-export function awaitingReview(v: VersionRisk): boolean {
+export function riskOpen(v: VersionRisk): boolean {
   return (
     v.injection_risk === "suspicious" &&
     v.status === "ready" &&

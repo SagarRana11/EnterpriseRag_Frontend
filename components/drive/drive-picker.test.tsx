@@ -41,6 +41,7 @@ function setup(
       onSyncFolder={onSyncFolder}
       onError={vi.fn()}
       tags={tags}
+      ready={tags.departmentIds.length > 0}
     />,
   );
   return { authFetch, onImported, onSyncFolder };

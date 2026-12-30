@@ -18,6 +18,7 @@ export interface DriveFolder {
   // Where files from this folder go.
   department_ids?: string[];
   classification?: Classification;
+  category_id?: string | null;
 }
 
 export type Notice = { kind: "ok" | "error"; text: string } | null;
@@ -121,6 +122,7 @@ export function useDrive(authFetch: AuthFetch, enabled: boolean, say: (notice: N
         folder_id: id,
         department_ids: tags.departmentIds,
         classification: tags.classification,
+        ...(tags.categoryId && { category_id: tags.categoryId }),
       }),
     });
     if (!resp.ok) {

@@ -6,7 +6,7 @@ import { DialogActions } from "@/components/ui/dialog";
 import { FileGlyph } from "@/components/ui/file-glyph";
 import { Icon } from "@/components/ui/icons";
 import ui from "@/components/ui/ui.module.css";
-import { type AccessTags, tagsReady } from "@/lib/access/tags";
+import type { AccessTags } from "@/lib/access/tags";
 
 import styles from "./drive.module.css";
 
@@ -52,6 +52,7 @@ export function DrivePicker({
   onImported,
   onError,
   tags,
+  ready,
 }: {
   authFetch: AuthFetch;
   // Import single files, or choose one folder to keep in sync.
@@ -64,6 +65,8 @@ export function DrivePicker({
   onImported: (files: ReadonlyMap<string, string>) => void;
   onError: (text: string | null) => void;
   tags: AccessTags;
+  // Every choice about where the files go is made.
+  ready: boolean;
 }) {
   const [path, setPath] = useState<Crumb[]>([{ id: "root", name: "My Drive" }]);
   const [forward, setForward] = useState<Crumb[]>([]);
@@ -139,6 +142,7 @@ export function DrivePicker({
           file_ids: [...picked.keys()],
           department_ids: tags.departmentIds,
           classification: tags.classification,
+          ...(tags.categoryId && { category_id: tags.categoryId }),
         }),
       });
       if (resp.ok) onImported(picked);
@@ -295,7 +299,7 @@ export function DrivePicker({
           <button
             className={ui.button}
             type="button"
-            disabled={importing || picked.size === 0 || !tagsReady(tags)}
+            disabled={importing || picked.size === 0 || !ready}
             onClick={() => void importPicked()}
           >
             {picked.size === 0 ? "Import files" : `Import ${count}${to}`}
@@ -304,7 +308,7 @@ export function DrivePicker({
           <button
             className={ui.button}
             type="button"
-            disabled={busy || current.id === "root" || !tagsReady(tags)}
+            disabled={busy || current.id === "root" || !ready}
             onClick={() => onSyncFolder(current.id)}
           >
             {current.id === "root" ? "Sync folder" : `Sync “${current.name}”${to}`}

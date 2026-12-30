@@ -23,9 +23,13 @@ type Tone = "ok" | "warn" | "bad" | "dim";
 type StageId = "upload" | "checks" | "parsed" | "chunks";
 
 // Why there is no parsed content to show, when there is none.
-export type NoParsed = "waiting" | "loading" | "error" | "none";
+export type NoParsed = "waiting" | "review" | "loading" | "error" | "none";
 const NO_PARSED: Record<NoParsed, { badge: string; text: string }> = {
   waiting: { badge: "after the checks", text: "Parsed content shows once every check is over." },
+  review: {
+    badge: "after approval",
+    text: "The text shows here once its personal data is reviewed and approved.",
+  },
   loading: { badge: "loading…", text: "Loading parsed content…" },
   error: { badge: "unavailable", text: "Parsed output unavailable." },
   none: { badge: "none", text: "This version has no parsed content." },

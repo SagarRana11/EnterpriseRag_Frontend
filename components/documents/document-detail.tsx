@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { FileGlyph } from "@/components/ui/file-glyph";
@@ -25,6 +26,8 @@ export function DocumentDetail({
   backTo,
   filedUnder,
   canManage,
+  reviewId,
+  reviewOn,
   onBack,
   onChanged,
 }: {
@@ -34,6 +37,9 @@ export function DocumentDetail({
   backTo: string;
   filedUnder?: string;
   canManage: boolean;
+  // Only when the caller may open the review of this version (FR-WEBPII-10).
+  reviewId?: string;
+  reviewOn: boolean;
   onBack: () => void;
   onChanged: () => Promise<boolean>;
 }) {
@@ -50,8 +56,10 @@ export function DocumentDetail({
   const status = version?.status;
   // Stored once every check is over (D-0208); a rejected version's output is deleted.
   const running = status === "pending" || status === "processing";
+  const waiting = status === "awaiting_review";
   const available =
     !running &&
+    !waiting &&
     status !== "rejected" &&
     checks.some((c) => c.name === "parsing" && c.result === "passed");
 
@@ -76,11 +84,13 @@ export function DocumentDetail({
   const loaded = available && parsed?.versionId === versionId ? parsed : null;
   const noParsed: NoParsed = running
     ? "waiting"
-    : !available
-      ? "none"
-      : loaded
-        ? "error"
-        : "loading";
+    : waiting
+      ? "review"
+      : !available
+        ? "none"
+        : loaded
+          ? "error"
+          : "loading";
   const shown = statusOf(row);
   const size = version?.size_bytes === undefined ? "" : formatSize(version.size_bytes);
 
@@ -101,7 +111,13 @@ export function DocumentDetail({
         <span className={ui.status} data-tone={shown.tone} aria-live="polite">
           {shown.text}
         </span>
+        {reviewId && (
+          <Link className={`${ui.secondary} ${ui.small}`} href={`/reviews?open=${reviewId}`}>
+            Open review
+          </Link>
+        )}
       </header>
+      {row.stage.note && <p className={ui.muted}>{row.stage.note}</p>}
       {version && versionId ? (
         <>
           <RiskActions
@@ -110,6 +126,7 @@ export function DocumentDetail({
             versionId={versionId}
             risk={risk}
             canManage={canManage}
+            reviewOn={reviewOn}
             onChanged={onChanged}
           />
           <PipelineWorkspace

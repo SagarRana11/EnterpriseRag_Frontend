@@ -21,6 +21,7 @@ import { DocumentDetail } from "./document-detail";
 import { DocumentTable, type Incoming, type Status } from "./document-table";
 import styles from "./documents-page.module.css";
 import { SyncedFolders } from "./synced-folders";
+import { categoryName, useCategories } from "./use-categories";
 import {
   type DriveImport,
   type Row,
@@ -29,6 +30,7 @@ import {
   useDocuments,
 } from "./use-documents";
 import { type Notice, useDrive } from "./use-drive";
+import { useReviewLinks } from "./use-review-links";
 
 const PATH = "/documents";
 
@@ -67,6 +69,8 @@ export function DocumentsPage(timing: Timing) {
   });
   const list = useDocuments(authFetch, { enabled: canUpload, drive: canUseDrive }, timing);
   const google = useDrive(authFetch, canUseDrive, setNotice);
+  const categories = useCategories(authFetch, canUpload);
+  const reviews = useReviewLinks(authFetch, list.rows);
   const departments = viewDepartments(me);
   const [department, openDepartment] = useDepartmentView(departments);
   const [section, setSection] = useState<"documents" | "folders">("documents");
@@ -109,6 +113,8 @@ export function DocumentsPage(timing: Timing) {
     if (!canUpload || removing || !files.length) return;
     if (adding) setAdding({ mode: "computer", files: [...adding.files, ...files] });
     else if (!department) setAdding({ mode: "computer", files });
+    // FR-WEBPII-05: held until a category is chosen.
+    else if (own && categories.status !== "off") setAdding({ mode: "computer", files });
     else if (own) upload(files, own);
     else
       setNotice({
@@ -245,6 +251,7 @@ export function DocumentsPage(timing: Timing) {
           rows={shown}
           notes={notes}
           canManage={canManage}
+          reviews={reviews}
           onOpen={(row) => {
             setNotice(null);
             setOpen(row.doc.id);
@@ -323,6 +330,8 @@ export function DocumentsPage(timing: Timing) {
             backTo={backTo}
             filedUnder={names(opened.doc.department_ids)}
             canManage={canManage(opened)}
+            reviewId={reviews.get(opened.doc.latest_version?.id ?? "")}
+            reviewOn={categories.status === "on"}
             onBack={() => setOpen(null)}
             onChanged={list.load}
           />
@@ -360,6 +369,9 @@ export function DocumentsPage(timing: Timing) {
                 anyFolder={google.folders.length > 0}
                 department={department?.name}
                 names={names}
+                category={
+                  categories.status === "on" ? (id) => categoryName(categories.all, id) : null
+                }
                 busy={google.busy}
                 onConnect={() => void google.connect()}
                 onDisconnect={() => void google.disconnect()}
@@ -383,6 +395,8 @@ export function DocumentsPage(timing: Timing) {
           onFiles={(files) => setAdding({ ...adding, files })}
           drive={canUseDrive ? google.drive : null}
           driveBusy={google.busy}
+          categories={categories}
+          onCategories={() => void categories.load()}
           onConnect={() => {
             setAdding(null); // what went wrong is said on the page
             void google.connect();
@@ -456,7 +470,9 @@ export function DocumentsPage(timing: Timing) {
           {!canAdd
             ? `You cannot add files to ${department?.name}`
             : department
-              ? `Drop to add to ${department.name}`
+              ? categories.status === "off"
+                ? `Drop to add to ${department.name}`
+                : `Drop to add to ${department.name}, then choose a category`
               : "Drop, then choose a department"}
         </div>
       )}

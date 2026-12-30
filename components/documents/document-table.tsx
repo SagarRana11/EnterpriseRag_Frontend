@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
+
 import { DocumentAccess } from "@/components/access/document-access";
 import { FileGlyph } from "@/components/ui/file-glyph";
 import ui from "@/components/ui/ui.module.css";
-import { ago, awaitingReview } from "@/lib/documents";
+import { ago, riskOpen } from "@/lib/documents";
 import type { Stage } from "@/lib/upload/stage";
 
 import styles from "./documents-page.module.css";
@@ -25,7 +27,10 @@ export type Incoming = {
 export const sourceName = (source: string) => (source === "gdrive" ? "Google Drive" : "Upload");
 
 export const statusOf = (row: Row): Status =>
-  row.late ? { text: "Still processing; check later", tone: "warn" } : row.stage;
+  // FR-WEBPII-08: a review takes as long as people take.
+  row.late && row.doc.latest_version?.status !== "awaiting_review"
+    ? { text: "Still processing; check later", tone: "warn" }
+    : row.stage;
 
 // FR-WEBDOCS-02: files from the computer and from Google Drive in one list.
 export function DocumentTable({
@@ -34,6 +39,7 @@ export function DocumentTable({
   rows,
   notes,
   canManage,
+  reviews,
   onOpen,
   onDelete,
   onAccessSaved,
@@ -44,6 +50,8 @@ export function DocumentTable({
   // By document id.
   notes: ReadonlyMap<string, string>;
   canManage: (row: Row) => boolean;
+  // Review ids by version id, only of those the caller may open.
+  reviews: ReadonlyMap<string, string>;
   onOpen: (row: Row) => void;
   onDelete: (row: Row) => void;
   onAccessSaved: () => void;
@@ -89,6 +97,7 @@ export function DocumentTable({
           {rows.map((row) => {
             const { doc } = row;
             const status = statusOf(row);
+            const review = reviews.get(doc.latest_version?.id ?? "");
             return (
               <tr key={doc.id} aria-label={doc.title}>
                 <td>
@@ -105,6 +114,7 @@ export function DocumentTable({
                       {notes.has(doc.id) && (
                         <span className={styles.note}>{notes.get(doc.id)}</span>
                       )}
+                      {row.stage.note && <span className={styles.note}>{row.stage.note}</span>}
                     </span>
                   </span>
                 </td>
@@ -113,7 +123,7 @@ export function DocumentTable({
                     <span className={ui.status} data-tone={status.tone} aria-live="polite">
                       {status.text}
                     </span>
-                    {awaitingReview(row.risk) && (
+                    {riskOpen(row.risk) && (
                       <span className={ui.status} data-tone="warn">
                         Needs review
                       </span>
@@ -133,6 +143,15 @@ export function DocumentTable({
                   )}
                 </td>
                 <td className={styles.actions}>
+                  {review && (
+                    <Link
+                      className={`${ui.secondary} ${ui.small}`}
+                      href={`/reviews?open=${review}`}
+                      aria-label={`Open review of ${doc.title}`}
+                    >
+                      Open review
+                    </Link>
+                  )}
                   <button
                     type="button"
                     className={`${ui.ghost} ${ui.small}`}

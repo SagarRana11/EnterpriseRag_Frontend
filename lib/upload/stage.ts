@@ -7,7 +7,16 @@ export type Progress = {
   chunk_count?: number | null;
   latest_version?: {
     version?: number;
-    status?: "pending" | "processing" | "ready" | "failed" | "quarantined" | "rejected";
+    status?:
+      | "pending"
+      | "processing"
+      | "ready"
+      | "failed"
+      | "quarantined"
+      | "rejected"
+      | "awaiting_review";
+    // Backend spec 023: where the review of its personal data stands.
+    review?: { review_id: string; state: string } | null;
     checks?: CheckResult[];
   } | null;
 };
@@ -17,6 +26,8 @@ export type Stage = {
   tone: "ok" | "warn" | "bad" | "busy" | "idle";
   // `checks`: still being checked and parsed. `index`: parsed, not searchable yet.
   phase: "checks" | "index" | "settled";
+  // More about it, in a sentence of its own.
+  note?: string;
 };
 
 // FR-WEBUPLOAD-13: the step the backend says is running.
@@ -28,6 +39,25 @@ const RUNNING: Record<CheckResult["name"], string> = {
   pii: "Scanning for PII…",
 };
 
+// FR-WEBPII-08: only the check and the release go on without a person.
+function reviewStage(doc: Progress): Stage {
+  const version = doc.latest_version;
+  const state = version?.review?.state;
+  const earlier =
+    doc.index_status === "indexed" &&
+    doc.indexed_version &&
+    doc.indexed_version !== version?.version
+      ? { note: `Version ${doc.indexed_version} stays searchable until then.` }
+      : {};
+  if (state === "admin_decision")
+    return { text: "Waiting for an admin", tone: "warn", phase: "settled", ...earlier };
+  if (state === "uploader_review")
+    return { text: "Waiting for approval", tone: "warn", phase: "settled", ...earlier };
+  if (state === "releasing" || state === "released")
+    return { text: "Approved, being released…", tone: "busy", phase: "index", ...earlier };
+  return { text: "Checking personal data…", tone: "busy", phase: "index", ...earlier };
+}
+
 // BR-WEBUPLOAD-03: only "Indexed" means people can find the document.
 export function stageOf(doc: Progress): Stage {
   const version = doc.latest_version;
@@ -36,6 +66,7 @@ export function stageOf(doc: Progress): Stage {
   if (version?.status === "rejected") return { text: "Rejected", tone: "bad", phase: "settled" };
   if (version?.status === "quarantined")
     return { text: "On hold for review", tone: "warn", phase: "settled" };
+  if (version?.status === "awaiting_review") return reviewStage(doc);
   if (version?.status === "pending")
     return { text: "Waiting to be parsed", tone: "idle", phase: "checks" };
   if (version?.status !== "ready") {

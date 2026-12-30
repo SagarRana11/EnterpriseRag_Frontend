@@ -16,7 +16,9 @@ import { formatSize } from "@/lib/documents";
 import { folderId } from "@/lib/drive/folder-id";
 import { precheck } from "@/lib/upload/precheck";
 
+import { CategorySelect } from "./category-select";
 import styles from "./documents-page.module.css";
+import type { Categories } from "./use-categories";
 import type { AuthFetch } from "./use-documents";
 import type { DriveState } from "./use-drive";
 
@@ -56,6 +58,8 @@ export function AddDocuments({
   onFiles,
   drive,
   driveBusy,
+  categories,
+  onCategories,
   onConnect,
   onUpload,
   onSyncFolder,
@@ -72,6 +76,9 @@ export function AddDocuments({
   // Null for people who may not use Google Drive (FR-WEBDOCS-08).
   drive: DriveState | null;
   driveBusy: boolean;
+  categories: Categories;
+  // Loads the categories again.
+  onCategories: () => void;
   onConnect: () => void;
   onUpload: (files: File[], tags: AccessTags) => void;
   // Says what went wrong, or null when the folder was added.
@@ -85,6 +92,7 @@ export function AddDocuments({
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const ready = tagsReady(tags) && (categories.status === "off" || !!tags.categoryId);
   const goesTo = departmentNames(me, tags.departmentIds);
 
   const sync = async (id: string) => {
@@ -147,7 +155,20 @@ export function AddDocuments({
         </div>
       )}
       {(mode === "computer" || connected) && (
-        <Destination authFetch={authFetch} value={tags} onChange={setTags} chosen={own !== null} />
+        <>
+          <Destination
+            authFetch={authFetch}
+            value={tags}
+            onChange={(next) => setTags({ ...next, categoryId: tags.categoryId })}
+            chosen={own !== null}
+          />
+          <CategorySelect
+            categories={categories}
+            value={tags.categoryId}
+            onChange={(categoryId) => setTags({ ...tags, categoryId })}
+            onRetry={onCategories}
+          />
+        </>
       )}
 
       {mode === "computer" ? (
@@ -207,7 +228,7 @@ export function AddDocuments({
             <button
               type="button"
               className={ui.button}
-              disabled={!good.length || !tagsReady(tags)}
+              disabled={!good.length || !ready}
               onClick={() => onUpload(good, tags)}
             >
               {good.length ? `Add ${count}${goesTo && ` to ${goesTo}`}` : "Add files"}
@@ -239,7 +260,7 @@ export function AddDocuments({
               <button
                 className={ui.secondary}
                 type="submit"
-                disabled={busy || !link.trim() || !tagsReady(tags)}
+                disabled={busy || !link.trim() || !ready}
               >
                 Add folder
               </button>
@@ -259,6 +280,7 @@ export function AddDocuments({
             onImported={(picked) => onImported(picked, tags)}
             onError={setError}
             tags={tags}
+            ready={ready}
           />
         </>
       )}

@@ -14,6 +14,7 @@ export function SyncedFolders({
   anyFolder,
   department,
   names,
+  category,
   busy,
   onConnect,
   onDisconnect,
@@ -26,6 +27,8 @@ export function SyncedFolders({
   anyFolder: boolean;
   department?: string;
   names: (ids: string[] | undefined) => string | undefined;
+  // Null while no category is asked.
+  category: ((id: string | null | undefined) => string) | null;
   busy: boolean;
   onConnect: () => void;
   onDisconnect: () => void;
@@ -110,6 +113,7 @@ export function SyncedFolders({
                     {names(f.department_ids) && (
                       <span className={styles.folderTo}>
                         New files go to {names(f.department_ids)}, {f.classification}
+                        {category && `. Category: ${category(f.category_id)}`}
                       </span>
                     )}
                     <code>{f.folder_id}</code>
