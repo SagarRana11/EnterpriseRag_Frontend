@@ -3,7 +3,11 @@ import { backendFetch, relay } from "@/lib/auth/backend";
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // FR-WEBACC-05/06: forward Authorization and a JSON body for allowlisted access paths.
-export async function forwardJson(request: Request, path: string): Promise<Response> {
+export async function forwardJson(
+  request: Request,
+  path: string,
+  timeoutMs?: number,
+): Promise<Response> {
   const authorization = request.headers.get("authorization");
   if (!authorization) return Response.json({ error: "unauthorized" }, { status: 401 });
   const headers: Record<string, string> = { authorization };
@@ -12,7 +16,7 @@ export async function forwardJson(request: Request, path: string): Promise<Respo
     headers["content-type"] = "application/json";
     init.body = (await request.text()) || "{}";
   }
-  return relay(await backendFetch(path, init));
+  return relay(await backendFetch(path, init, timeoutMs));
 }
 
 // Allowlist (backend access/api.py); anything else is a 404 from the proxy.
