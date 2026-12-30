@@ -33,7 +33,8 @@ export function useLoad<T>(url: string | null) {
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
   const current = state && state.url === url ? state : null;
-  return { data: current?.data ?? null, failed: current?.failed ?? false, reload };
+  // `answer` is new with every reply, also when it says the same.
+  return { data: current?.data ?? null, failed: current?.failed ?? false, answer: state, reload };
 }
 
 export type Notice = { kind: "ok" | "error"; text: string } | null;

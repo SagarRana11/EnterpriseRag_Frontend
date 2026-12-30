@@ -10,8 +10,8 @@ const keys = (me: ReturnType<typeof memberMe>) =>
 describe("D-0195 menu by role", () => {
   it.each([
     ["viewer", ["home"]],
-    ["contributor", ["home", "documents"]],
-    ["dept_admin", ["home", "search", "documents", "departments", "evaluation"]],
+    ["contributor", ["home", "documents", "reviews"]],
+    ["dept_admin", ["home", "search", "documents", "reviews", "departments", "evaluation"]],
   ])("%s", (role, expected) => {
     expect(keys(memberMe({ hr: role }))).toEqual(expected);
   });
@@ -29,6 +29,6 @@ describe("D-0195 menu by role", () => {
   });
 
   it("keeps every page for a Super Admin", () => {
-    expect(keys(superAdminMe())).toHaveLength(6);
+    expect(keys(superAdminMe())).toHaveLength(8);
   });
 });

@@ -1,5 +1,5 @@
 /* Design tokens. Pine is the action colour; marker (highlighter yellow) is reserved for evidence:
-   matched words and the source behind an answer. Both themes define the same names. */
+   matched words and the source behind an answer (and detections in a review, D-0226). Both themes define the same names. */
 :root {
   color-scheme: light;
   --canvas: #f1f4f2;

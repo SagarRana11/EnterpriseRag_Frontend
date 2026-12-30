@@ -1,0 +1,662 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1.5rem;
+  padding: 1.5rem 1.5rem 3rem;
+}
+
+.list,
+.review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.review > button {
+  justify-self: start;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem 1rem;
+}
+
+.switch {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  border-radius: var(--r-m);
+  background: var(--sunken);
+}
+
+.switch button {
+  min-height: 1.875rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: var(--r-s);
+  color: var(--text-2);
+  background: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.switch button:hover {
+  color: var(--text);
+}
+
+.switch button[aria-pressed="true"] {
+  color: var(--pine);
+  background: var(--pine-soft);
+  font-weight: 600;
+}
+
+/* Waiting reviews */
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  padding: 0.375rem 0.75rem;
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--text-3);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table :is(th, td):first-child {
+  width: 2rem;
+  padding-left: 0.25rem;
+}
+
+.table input {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--pine);
+}
+
+.table tbody tr:hover {
+  background: var(--sunken);
+}
+
+.table td > span {
+  display: block;
+}
+
+.table .states {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.table .titleCell {
+  width: 100%;
+  min-width: 13rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.open {
+  padding: 0;
+  border: 0;
+  color: var(--text);
+  background: none;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.open:hover {
+  color: var(--pine);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.why {
+  display: block;
+  color: var(--bad);
+  font-size: 0.8125rem;
+}
+
+.unopened {
+  margin: 0.25rem 0 0;
+  padding-left: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+/* One review */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.head h2 {
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+/* Focused by the page when it opens, not a control. */
+.head h2:focus {
+  outline: none;
+}
+
+.actions,
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.about label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.about select {
+  width: auto;
+  min-height: 2rem;
+  font-size: 0.875rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  align-items: start;
+  gap: 2rem;
+}
+
+.main {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.aside {
+  position: sticky;
+  top: 1rem;
+  display: grid;
+  gap: 1.5rem;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  color: var(--text-3);
+  font-size: 0.8125rem;
+}
+
+.legend > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.reader {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+
+.reader > div {
+  width: 100%;
+  max-width: 54rem;
+}
+
+.part {
+  padding: 0.375rem 0;
+}
+
+.partName {
+  display: block;
+  margin: 0.5rem 0 0.125rem;
+  color: var(--text-3);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.text {
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.part[data-kind="title"] .text,
+.part[data-kind="heading"] .text {
+  font-weight: 600;
+}
+
+.part[data-kind="table"] .text {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+/* D-0226: marker yellow for detections, in the text of a review only. */
+.found {
+  margin: 0;
+  padding: 0.08em 0.15em;
+  border-bottom: 2px solid var(--marker-line);
+  cursor: pointer;
+}
+
+.found[data-look="readable"] {
+  background: none;
+}
+
+.found[data-look="wrong"] {
+  border-bottom: 2px dotted var(--line-strong);
+  background: none;
+}
+
+.found[data-uncertain="true"] {
+  border-bottom-style: dashed;
+}
+
+/* Said by a sign, not only by the line; generated, so it is no part of the text. */
+.found[data-uncertain="true"]::after {
+  content: " ?";
+  font-weight: 700;
+}
+
+.found[aria-pressed="true"] {
+  outline: 2px solid var(--pine);
+  outline-offset: 1px;
+}
+
+.legend .found {
+  color: var(--text-2);
+  cursor: default;
+}
+
+.marking {
+  position: sticky;
+  z-index: 1;
+  bottom: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  box-shadow: var(--float);
+}
+
+.marking p {
+  display: grid;
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.marking select {
+  width: auto;
+}
+
+/* Beside the text */
+.side {
+  min-width: 0;
+}
+
+.side :global(h2) {
+  font-size: 1rem;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.filters select {
+  min-height: 2.125rem;
+  padding-inline: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.checkbox,
+.reach label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.checkbox input,
+.reach input {
+  flex-shrink: 0;
+  accent-color: var(--pine);
+}
+
+.groups,
+.requests,
+.changes ul,
+.earlier ul {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.75rem;
+  width: 100%;
+  padding: 0.5rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.group:hover {
+  background: var(--sunken);
+}
+
+.group[aria-current="true"] {
+  background: var(--pine-soft);
+}
+
+.group > * {
+  grid-column: 1;
+}
+
+.group > :global([data-tone]) {
+  grid-row: 1 / span 3;
+  grid-column: 2;
+}
+
+.value {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.becomes {
+  color: var(--text-2);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.groupMeta {
+  color: var(--text-3);
+  font-size: 0.8125rem;
+}
+
+.card {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+}
+
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cardHead button {
+  margin: -0.375rem -0.5rem 0 0;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.375rem 0.875rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.facts dt {
+  color: var(--text-3);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.facts dd span {
+  display: block;
+  font-size: 0.8125rem;
+}
+
+.changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.changed p {
+  flex: 1 1 10rem;
+  margin: 0;
+}
+
+.correct,
+.form {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.correct {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.form textarea {
+  resize: vertical;
+}
+
+.inline {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.inline select {
+  min-width: 0;
+}
+
+.reach {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reach legend {
+  margin-bottom: 0.375rem;
+  padding: 0;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.requests li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.requestHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.requests .buttons {
+  margin-top: 0.25rem;
+}
+
+.earlier {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.earlier q {
+  display: block;
+  color: var(--text-3);
+}
+
+.changes summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.changes li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+
+.changes li span span {
+  display: block;
+}
+
+@media (max-width: 68rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  /* The findings come first, in a box of their own, or the text would push them out of reach. */
+  .aside {
+    position: static;
+    order: -1;
+    max-height: 26rem;
+    padding: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-m);
+  }
+
+  .card {
+    position: fixed;
+    z-index: 2;
+    right: 1.5rem;
+    bottom: 1.5rem;
+    width: min(26rem, calc(100vw - 3rem));
+    max-height: 65dvh;
+    overflow-y: auto;
+    box-shadow: var(--float);
+  }
+}
+
+@media (max-width: 40rem) {
+  .page {
+    padding: 1rem 1rem 3rem;
+  }
+
+  .card {
+    inset: auto 0 0;
+    width: auto;
+    border-radius: var(--r-l) var(--r-l) 0 0;
+  }
+
+  /* The chosen place stays above the card. */
+  .found {
+    scroll-margin-block: 5rem 68dvh;
+  }
+
+  .table thead th:nth-child(n + 3) {
+    display: none;
+  }
+
+  .table tr {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .table tbody tr {
+    padding: 0.5rem 0;
+  }
+
+  .table :is(th, td) {
+    padding: 0.1875rem 0;
+    border: 0;
+  }
+
+  .table td:nth-child(n + 2) {
+    grid-column: 2;
+    width: auto;
+    min-width: 0;
+  }
+
+  .table td:nth-child(n + 4) {
+    display: flex;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .table td:nth-child(n + 4):empty {
+    display: none;
+  }
+
+  .table td:nth-child(4)::before {
+    content: "Found";
+  }
+
+  .table td:nth-child(5)::before {
+    content: "Waiting";
+  }
+}
