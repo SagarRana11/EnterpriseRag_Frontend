@@ -1,0 +1,85 @@
+# Tasks: Review of personal data (WEBPII)
+
+Status: Approved (D-0228)
+
+Markers: `[ ]` todo, `[~]` in progress, `[x]` done, `[!]` blocked (give reason).
+
+- [x] WebPii/contract/001 Check the contract against the committed backend; proxy, types and words
+  - Covers: FR-WEBPII-01, FR-WEBPII-02, AC-WEBPII-10
+  - Depends on: backend PiiPolicies/review-api/007, PiiPolicies/admin-decisions/009, PiiPolicies/queue/010, PiiPolicies/dashboard-api/014 (committed)
+  - Batch: B1
+  - Output: app/api/privacy/[...path]/route.ts, lib/privacy/{proxy,types,words}.ts, tests
+  - Verify: make verify
+  - Evidence: 2026-12-30: `lib/privacy/proxy.test.ts`, `positions.test.ts`. The contract was read again from backend `42f6737` plus backend task 016.
+- [x] WebPii/category/002 Category on upload, drop, Drive import and synced folders
+  - Covers: FR-WEBPII-04, FR-WEBPII-05, FR-WEBPII-06, FR-WEBPII-07, AC-WEBPII-01, AC-WEBPII-02
+  - Depends on: WebPii/contract/001, backend PiiPolicies/queue/010; backend gap 4
+  - Batch: B1
+  - Output: lib/access/tags.ts, components/access/destination.tsx, components/documents/{add-documents,documents-page,synced-folders}.tsx, components/documents/{use-documents,use-drive}.ts, components/drive/drive-picker.tsx, tests
+  - Verify: make verify
+  - Evidence: 2026-12-30: `components/documents/review-step.test.tsx`, `drive-picker.test.tsx`; in the browser a dropped pair of files waited in the dialog for department and category. Drive itself was not tried against Google.
+- [x] WebPii/status/003 New states in the list and the open document
+  - Covers: FR-WEBPII-08, FR-WEBPII-09, FR-WEBPII-11, BR-WEBPII-01, AC-WEBPII-03
+  - Depends on: WebPii/contract/001, backend PiiPolicies/review-gate/006
+  - Batch: B1
+  - Output: lib/upload/stage.ts, lib/documents.ts, components/documents/{document-detail,document-table,risk-actions}.tsx, tests
+  - Verify: make verify
+  - Evidence: 2026-12-30: `components/documents/review-step.test.tsx`; states and "Open review" seen in the browser.
+- [x] WebPii/review-text/004 Read a review: text, highlights, groups, released text
+  - Covers: FR-WEBPII-10, FR-WEBPII-14, FR-WEBPII-15, FR-WEBPII-18, FR-WEBPII-22, BR-WEBPII-02, AC-WEBPII-04, AC-WEBPII-05, AC-WEBPII-11
+  - Depends on: WebPii/status/003, backend PiiPolicies/review-api/007
+  - Batch: B2
+  - Output: app/reviews/page.tsx, components/reviews/{review-detail,review-text,group-list}.tsx, lib/privacy/positions.ts, components/nav.ts, .project/design-system.md and AGENTS.md (yellow exception, D-0226), tests
+  - Verify: make verify
+  - Evidence: 2026-12-30: `components/reviews/review-detail.test.tsx` (emoji offsets, 450 pieces, two revisions); in the browser a sheet of 420 rows with 840 detections, a value far down was found in under a second.
+- [x] WebPii/corrections/005 Correct, mark, take back, change the category
+  - Covers: FR-WEBPII-16, FR-WEBPII-17, FR-WEBPII-19, FR-WEBPII-20, FR-WEBPII-21
+  - Depends on: WebPii/review-text/004; backend gap 3
+  - Batch: B2
+  - Output: components/reviews/{finding-card,review-detail,review-text}.tsx, components/reviews/use-review.ts, tests
+  - Verify: make verify
+  - Evidence: 2026-12-30: `review-detail.test.tsx`; in the browser a name was taken out and a missed one marked with the mouse; both held in the indexed text.
+- [x] WebPii/approve/006 Approve and reject one review
+  - Covers: FR-WEBPII-03, FR-WEBPII-24, AC-WEBPII-06, AC-WEBPII-07
+  - Depends on: WebPii/corrections/005, backend PiiPolicies/release/008
+  - Batch: B2
+  - Output: components/reviews/review-detail.tsx, tests
+  - Verify: make verify
+  - Evidence: 2026-12-30: `review-detail.test.tsx` (409, 403, takeover); approve and reject in the browser.
+- [x] WebPii/requests/007 Ask for, withdraw and decide requests
+  - Covers: FR-WEBPII-19, FR-WEBPII-23, AC-WEBPII-07
+  - Depends on: WebPii/approve/006, backend PiiPolicies/admin-decisions/009; backend gap 2
+  - Batch: B3
+  - Output: components/reviews/{request-dialog,request-list}.tsx, tests
+  - Verify: make verify
+  - Evidence: 2026-12-30: `review-detail.test.tsx`; in the browser an exception went from the contributor to the Dept Admin and the value was readable in the released text. Found there and fixed: the open dialog went away when the text arrived; the dialog promised that accepting uncertain values opens them.
+- [x] WebPii/queue/008 List of waiting reviews and bulk approval
+  - Covers: FR-WEBPII-12, FR-WEBPII-13, AC-WEBPII-08
+  - Depends on: WebPii/approve/006, backend PiiPolicies/queue/010
+  - Batch: B3
+  - Output: components/reviews/{reviews-page,review-table}.tsx, tests
+  - Verify: make verify
+  - Evidence: 2026-12-30: `review-table.test.tsx`; two unopened documents approved together in the browser.
+- [x] WebPii/policies/009 Policy editor and categories
+  - Covers: FR-WEBPII-25, FR-WEBPII-26, FR-WEBPII-27, FR-WEBPII-28, AC-WEBPII-09
+  - Depends on: WebPii/contract/001, backend PiiPolicies/policies/003
+  - Batch: B4
+  - Output: app/privacy/page.tsx, components/privacy/{privacy-page,policies,policy-editor,categories}.tsx, lib/privacy/draft.ts, components/nav.ts, tests
+  - Verify: make verify
+  - Evidence: 2026-12-30: `components/privacy/privacy-page.test.tsx`; in the browser a category policy was saved, a second window got the conflict and saved over it, the waiting review showed aliases afterwards.
+- [x] WebPii/overview/010 Overview, outdated documents and audit log
+  - Covers: FR-WEBPII-29, FR-WEBPII-30, FR-WEBPII-31, AC-WEBPII-09
+  - Depends on: WebPii/policies/009, backend PiiPolicies/re-evaluation/011, backend PiiPolicies/dashboard-api/014
+  - Batch: B4
+  - Output: components/privacy/{overview,outdated,audit-log}.tsx, tests
+  - Verify: make verify
+  - Evidence: 2026-12-30: `privacy-page.test.tsx`; in the browser three outdated documents were sent to review again and the log named policy, category and people.
+- [x] WebPii/end-to-end/011 Whole journey in a browser with the review step on
+  - Covers: AC-WEBPII-01, AC-WEBPII-03, AC-WEBPII-12
+  - Depends on: WebPii/queue/008, WebPii/overview/010
+  - Batch: B4
+  - Output: evidence for upload to approval as contributor, Dept Admin and Super Admin; README
+  - Verify: make verify; look at 1440, 1024 and 390 px in both themes
+  - Evidence: 2026-12-30: Chrome against a real API and worker on throwaway stores, local Ollama (`qwen2.5:1.5b-instruct`), step on: upload, hold, correct, mark, exception, decision, approval, index, search and a chat answer. The answer showed the value allowed by the exception and no masked one; none of the test values was in a log of API, worker or frontend. 1440, 1024 and 390 px without sideways scroll; both themes.
+
+Evaluator, 2026-12-30: round 1 FAIL (two majors: a change could name a revision the person had not seen; following a review stopped after a temporary error), round 2 PASS with five minors. All were fixed afterwards; those last fixes have tests but no third round. Gates after them: lint, types, format, 544 tests, production build from a copy, `npm audit` without high findings.

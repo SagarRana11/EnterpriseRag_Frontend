@@ -10,7 +10,8 @@ A calm, neutral workspace where the evidence stands out. Two colours carry meani
 
 - **Pine** is for action: primary buttons, the current page, links, focus, a finished step.
 - **Marker** (highlighter yellow) is for evidence only: matched words in a passage, passages an
-  answer cited, the edge of a source card. Never decorate with it, and never use it for a warning.
+  answer cited, the edge of a source card. One exception (D-0226): personal data found in the text
+  of a review. Never decorate with it, and never use it for a warning.
 
 Everything else is neutral. Status uses `ok`, `warn` and `bad`, always with a word beside the colour.
 
@@ -57,6 +58,7 @@ Use these before writing new CSS. Screen modules hold layout only.
 | `<AccessTagsPicker>`, `<DepartmentScopeSelect>` | Filing under departments; choosing departments to search                                              |
 | `<DepartmentView>`                              | Pages of documents: pick a department, everything beside it belongs to it. `folded` while one is open |
 | `<Destination>`                                 | Where new files go, next to the control that adds them                                                |
+| `<CategorySelect>`                              | Category of new documents, while the review step is on                                                |
 | `<Tabs>`                                        | Sections of one page                                                                                  |
 
 ## Layout
@@ -98,5 +100,5 @@ fails, fix the screen. Change the test only when the rule itself has changed.
 1. Built from `components/ui` parts and tokens; no new colour, shadow or font.
 2. Loading, empty, error and no-permission states exist.
 3. Looks right at three widths and in both themes.
-4. Marker appears only on evidence.
+4. Marker appears only on evidence, and on detections in the text of a review.
 5. `make verify` passes.

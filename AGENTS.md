@@ -22,7 +22,7 @@ Every UI change follows [.project/design-system.md](.project/design-system.md). 
 
 - Build from `components/ui` (`ui.module.css`, `Composer`, `Dialog`, `Icon`, `FileGlyph`) before writing new CSS.
 - Colours come only from the tokens in `app/globals.css`, defined for light and dark.
-- Yellow (`--marker`) marks evidence and nothing else. Green (`--pine`) marks actions.
+- Yellow (`--marker`) marks evidence, and detections in the text of a review (D-0226). Nothing else. Green (`--pine`) marks actions.
 - No emoji, no `window.prompt`, `confirm` or `alert`, no new font or icon set.
 - Add new pages to `components/nav.ts` with who may see them.
 

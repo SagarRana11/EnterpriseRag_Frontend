@@ -15,3 +15,13 @@ Date: 2026-12-07 Area: security:frontend
 What happened: `returnTo` checks rejected `//` and `\\` but `"/\t/evil.example"` passed; URL parsing strips tab/CR/LF and resolves it to evil.example (open redirect, caught by Evaluator).
 Lesson: resolve with `new URL(value, base)` and compare origins; also reject control characters and whitespace. Keep these cases in the test table.
 Refs: lib/auth/return-to.ts, spec 004
+
+Date: 2026-12-30 Area: reviews:testing
+What happened: every component test passed, but in the browser an open dialog vanished: the same list was rendered in two places, and it moved when the text arrived. The fake backend answers at once, so no test saw the moment in between.
+Lesson: when a component can move between two branches, keep it in one or hold it back until the branch is settled, and test with one answer held back.
+Refs: components/reviews/review-detail.tsx, spec 017
+
+Date: 2026-12-30 Area: reviews:wording
+What happened: the dialog said that accepting uncertain detections treats them "as they are labelled now". The backend keeps the strictest treatment for those nobody corrected (FR-PII-11). Seen only because an accepted exception left the value masked in the browser.
+Lesson: text that says what a decision does is checked against the result in a real run, not against the name of the endpoint.
+Refs: components/reviews/request-list.tsx, backend spec 023
